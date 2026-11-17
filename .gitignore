@@ -1,0 +1,15 @@
+# Quy tắc loại trừ Git cho bootstrap core-only; chưa chọn package manager/framework.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/
+.claude/settings.local.json

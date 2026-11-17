@@ -1,0 +1,14 @@
+# Context hygiene; đây là hướng dẫn, không phải cơ chế bảo vệ secret của host.
+.git/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+.DS_Store
+Thumbs.db
+desktop.ini
