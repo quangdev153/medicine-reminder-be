@@ -16,7 +16,7 @@
 
 | Feature slug | Tên feature | Owner | Status | Path |
 | :--- | :--- | :--- | :--- | :--- |
-| *(Chưa có feature)* | Chạy `/sdd-context --feature=<slug>` để khởi tạo. | — | — | `.sdd/features/` |
+| medicine-inventory | Quản lý danh mục/tồn thuốc | Bin | READY — internal scope; Atlas/HTTP E2E gaps accepted for separately checkpointed integration | `.sdd/features/medicine-inventory/CONTEXT.md` |
 
 ## Cấu trúc feature
 

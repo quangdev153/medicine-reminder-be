@@ -72,4 +72,18 @@ Dùng một record cho từng contract đã fixed. Giữ placeholder khi chưa c
 - Unresolved decision: <none or decision owner>
 ```
 
-*(Chưa có shared contract cố định. `/sdd-tasks` hoặc `/sdd-sync` chỉ thêm record sau khi approved feature evidence xác định contract.)*
+*(Đã có contract `alarm-occurrence-confirmation-v1` được Human owner Bin phê duyệt và đóng băng ngày 2026-11-24. Các contract mới tiếp theo ghi theo mẫu dưới đây.)*
+
+### Contract: alarm-occurrence-confirmation-v1
+- Version: 1.0.0
+- Status: FROZEN
+- Producer: Alarm feature
+- Consumers: Inventory feature / `ConfirmTakenUseCase`
+- Owner: Human project owner — Bin
+- Shape and semantics: `alarm-occurrence-id` là định danh ổn định, duy nhất cho từng lần phát sinh báo thức; request xác nhận “Đã uống” trùng cùng identifier phải trả về thành công nhưng không trừ tồn lần thứ hai. Contract giữ technology-neutral và không bao gồm lịch báo thức hoặc số lần/ngày.
+- Compatibility: compatible; producer phải cung cấp stable `alarm-occurrence-id` trước integration.
+- Linked requirements/tasks: `REQ-006`, `REQ-007`, `REQ-008`, `NFR-002`, `T001`, `T003`, `T005`, `T006`, `T007`, `T009`
+- Review and execution evidence: Human checkpoint Bin 2026-11-24; T001 contract freeze and sync; Spec v0.1.2 `APPROVED & LOCKED`; Plan v0.1.0 `APPROVED`; T003/T004/T005 complete with approved post-code and trace reviews; T006 composition integration in `TASKS.md` Execution Record `E-medicine-inventory-T006-A1`; T009 delivery reconciliation in `E-medicine-inventory-all-A2`; Human sync authorization 2026-11-25.
+- Last sync: 2026-11-25 — T006 producer/consumer integration sync, reconciled at T009; contract shape/version unchanged; stable occurrence-id consumed by Inventory composition.
+- Unresolved decision: none for stable occurrence identity, duplicate-confirmation semantics, or the T006 consumer mapping; T007 has nine domain/usecase unit tests, while actual Atlas persistence/concurrency remains unverified and requires a separate checkpointed test task if pursued.
+
