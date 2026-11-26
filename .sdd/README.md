@@ -17,6 +17,7 @@
 | Feature slug | Tên feature | Owner | Status | Path |
 | :--- | :--- | :--- | :--- | :--- |
 | medicine-inventory | Quản lý danh mục/tồn thuốc | Bin | READY — internal scope; Atlas/HTTP E2E gaps accepted for separately checkpointed integration | `.sdd/features/medicine-inventory/CONTEXT.md` |
+| api-key-auth | Bảo vệ API inventory bằng static API key | Bin | READY — approved scope verified; static-key lifecycle and live deployment remain out of scope | `.sdd/features/api-key-auth/CONTEXT.md` |
 
 ## Cấu trúc feature
 
