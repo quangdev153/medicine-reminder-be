@@ -1,6 +1,7 @@
 import express, { type Express, type Router } from 'express';
 import { errorMapper } from '../interface/http/error-mapper.js';
 import { createApiKeyAuthMiddleware } from '../interface/http/api-key-auth-middleware.js';
+import { createDoseLogComposition } from './dose-log-composition.js';
 import { createMedicineInventoryComposition } from './medicine-inventory-composition.js';
 
 export function createApp(apiRoutes?: Router): Express {
@@ -10,10 +11,17 @@ export function createApp(apiRoutes?: Router): Express {
   }
 
   const app = express();
-  const routes = apiRoutes ?? createMedicineInventoryComposition().routes;
+  let routes = apiRoutes;
+  let doseLogRoutes: Router | undefined;
+  if (!routes) {
+    const inventory = createMedicineInventoryComposition();
+    routes = inventory.routes;
+    doseLogRoutes = createDoseLogComposition(inventory).routes;
+  }
 
-  app.use(express.json());
   app.use('/api', createApiKeyAuthMiddleware(apiKey));
+  if (doseLogRoutes) app.use('/api/dose-logs', doseLogRoutes);
+  app.use(express.json());
   app.use('/api', routes);
   app.use(errorMapper);
 

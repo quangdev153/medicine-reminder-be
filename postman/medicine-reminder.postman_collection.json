@@ -1,0 +1,153 @@
+{
+  "info": {
+    "name": "Medicine Reminder API",
+    "_postman_id": "medicine-reminder-local",
+    "description": "Local API smoke and behavior collection. Set apiKey and choose a valid image file before running dose-log requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "apiKey", "value": "" },
+    { "key": "medicineId", "value": "" },
+    { "key": "secondMedicineId", "value": "" },
+    { "key": "alarmOccurrenceId", "value": "occurrence-postman-001" },
+    { "key": "takenAt", "value": "2026-12-01T01:00:00.000Z" },
+    { "key": "date", "value": "2026-12-01" }
+  ],
+  "item": [
+    {
+      "name": "01 Auth - missing API key",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/medicines"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 unauthorized', function () { pm.response.to.have.status(401); });", "pm.test('ENG-02 fields', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['error_code', 'message', 'request_id', 'timestamp']); });"] } }]
+    },
+    {
+      "name": "02 Medicine - create primary",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Medicine\",\n  \"quantity\": 10,\n  \"unit\": \"viên\",\n  \"dose\": 2\n}" },
+        "url": "{{baseUrl}}/api/medicines"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('201 created', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.collectionVariables.set('medicineId', body.id);", "pm.test('medicine id returned', function () { pm.expect(body.id).to.be.a('string'); });"] } }]
+    },
+    {
+      "name": "03 Medicine - create second for conflict",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Second Postman Medicine\",\n  \"quantity\": 10,\n  \"unit\": \"viên\",\n  \"dose\": 1\n}" },
+        "url": "{{baseUrl}}/api/medicines"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('201 created', function () { pm.response.to.have.status(201); });", "pm.collectionVariables.set('secondMedicineId', pm.response.json().id);"] } }]
+    },
+    {
+      "name": "04 Medicine - list active and record stock",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "url": "{{baseUrl}}/api/medicines"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 list', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "05 Dose log - auth before upload",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": { "mode": "formdata", "formdata": [{ "key": "medicineId", "value": "{{medicineId}}", "type": "text" }, { "key": "alarmOccurrenceId", "value": "{{alarmOccurrenceId}}", "type": "text" }, { "key": "takenAt", "value": "{{takenAt}}", "type": "text" }, { "key": "photo", "type": "file", "src": "" }] },
+        "url": "{{baseUrl}}/api/dose-logs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 before Multer/controller', function () { pm.response.to.have.status(401); });"] } }]
+    },
+    {
+      "name": "06 Dose log - happy path (select photo)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "body": { "mode": "formdata", "formdata": [{ "key": "medicineId", "value": "{{medicineId}}", "type": "text" }, { "key": "alarmOccurrenceId", "value": "{{alarmOccurrenceId}}", "type": "text" }, { "key": "takenAt", "value": "{{takenAt}}", "type": "text" }, { "key": "photo", "type": "file", "src": "" }] },
+        "url": "{{baseUrl}}/api/dose-logs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 created', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('HTTPS photo URL', function () { pm.expect(body.photoUrl).to.match(/^https:\\/\\//); });", "pm.test('fixed pills returned', function () { pm.expect(body.pillsTaken).to.eql(2); });"] } }]
+    },
+    {
+      "name": "07 Medicine - verify stock deducted",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "url": "{{baseUrl}}/api/medicines"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 list', function () { pm.response.to.have.status(200); });", "const medicine = pm.response.json().find(function (item) { return item.id === pm.collectionVariables.get('medicineId'); });", "pm.test('quantity reduced from 10 to 8', function () { pm.expect(medicine.quantity).to.eql(8); });"] } }]
+    },
+    {
+      "name": "08 Dose log - same occurrence idempotency (select different photo)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "body": { "mode": "formdata", "formdata": [{ "key": "medicineId", "value": "{{medicineId}}", "type": "text" }, { "key": "alarmOccurrenceId", "value": "{{alarmOccurrenceId}}", "type": "text" }, { "key": "takenAt", "value": "2026-12-01T02:00:00.000Z", "type": "text" }, { "key": "photo", "type": "file", "src": "" }] },
+        "url": "{{baseUrl}}/api/dose-logs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 original log', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "09 Dose log - different medicine conflict",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "body": { "mode": "formdata", "formdata": [{ "key": "medicineId", "value": "{{secondMedicineId}}", "type": "text" }, { "key": "alarmOccurrenceId", "value": "{{alarmOccurrenceId}}", "type": "text" }, { "key": "takenAt", "value": "{{takenAt}}", "type": "text" }, { "key": "photo", "type": "file", "src": "" }] },
+        "url": "{{baseUrl}}/api/dose-logs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('409 conflict', function () { pm.response.to.have.status(409); });", "pm.test('ENG-02 fields', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['error_code', 'message', 'request_id', 'timestamp']); });"] } }]
+    },
+    {
+      "name": "10 Dose log - unknown medicine 404",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "body": { "mode": "formdata", "formdata": [{ "key": "medicineId", "value": "missing-medicine", "type": "text" }, { "key": "alarmOccurrenceId", "value": "occurrence-postman-404", "type": "text" }, { "key": "takenAt", "value": "{{takenAt}}", "type": "text" }, { "key": "photo", "type": "file", "src": "" }] },
+        "url": "{{baseUrl}}/api/dose-logs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('404 medicine not found', function () { pm.response.to.have.status(404); });"] } }]
+    },
+    {
+      "name": "11 Dose log - missing photo 400",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }, { "key": "Content-Type", "value": "multipart/form-data" }],
+        "body": { "mode": "formdata", "formdata": [{ "key": "medicineId", "value": "{{medicineId}}", "type": "text" }, { "key": "alarmOccurrenceId", "value": "occurrence-postman-no-photo", "type": "text" }, { "key": "takenAt", "value": "{{takenAt}}", "type": "text" }] },
+        "url": "{{baseUrl}}/api/dose-logs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 invalid request', function () { pm.response.to.have.status(400); });"] } }]
+    },
+    {
+      "name": "12 Dose log - history",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "url": "{{baseUrl}}/api/dose-logs?medicineId={{medicineId}}"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 history', function () { pm.response.to.have.status(200); });"] } }]
+    },
+    {
+      "name": "13 Dose log - daily summary",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "url": "{{baseUrl}}/api/dose-logs/daily-summary?date={{date}}"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 summary', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('summary fields', function () { pm.expect(body[0]).to.have.all.keys('medicineId', 'takenCount', 'totalPillsTaken'); });"] } }]
+    },
+    {
+      "name": "14 Dose log - invalid date",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-api-key", "value": "{{apiKey}}" }],
+        "url": "{{baseUrl}}/api/dose-logs/daily-summary?date=2026-02-29"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('400 invalid date', function () { pm.response.to.have.status(400); });", "pm.test('ENG-02 fields', function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['error_code', 'message', 'request_id', 'timestamp']); });"] } }]
+    }
+  ]
+}

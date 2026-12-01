@@ -7,6 +7,8 @@ import { ListTrashMedicinesUseCase } from '../usecase/list-trash-medicines.js';
 import { MoveMedicineToTrashUseCase } from '../usecase/move-medicine-to-trash.js';
 import { RestoreMedicineUseCase } from '../usecase/restore-medicine.js';
 import { UpdateMedicineUseCase } from '../usecase/update-medicine.js';
+import { MedicineDoseReaderUseCase } from '../usecase/medicine-dose-reader.js';
+import { DeductMedicineDoseUseCase } from '../usecase/deduct-medicine-dose.js';
 import { MongoAlarmOccurrenceConsumptionStore } from '../infra/mongodb/alarm-occurrence-consumption-store.js';
 import { MongooseMedicineRepository } from '../infra/mongodb/mongoose-medicine-repository.js';
 import { MedicineController, type MedicineControllerDependencies } from '../interface/http/medicine-controller.js';
@@ -15,11 +17,15 @@ import { createMedicineRoutes } from '../interface/http/medicine-routes.js';
 export interface MedicineInventoryComposition {
   controller: MedicineController;
   routes: ReturnType<typeof createMedicineRoutes>;
+  doseReader: MedicineDoseReaderUseCase;
+  doseDeduction: DeductMedicineDoseUseCase;
 }
 
 export function createMedicineInventoryComposition(): MedicineInventoryComposition {
   const medicines = new MongooseMedicineRepository();
   const consumption: AlarmOccurrenceConsumption = new MongoAlarmOccurrenceConsumptionStore(medicines);
+  const doseReader = new MedicineDoseReaderUseCase(medicines);
+  const doseDeduction = new DeductMedicineDoseUseCase(medicines, consumption);
   const dependencies: MedicineControllerDependencies = {
     createMedicine: new CreateMedicineUseCase(medicines),
     listActiveMedicines: new ListActiveMedicinesUseCase(medicines),
@@ -31,5 +37,5 @@ export function createMedicineInventoryComposition(): MedicineInventoryCompositi
     restoreMedicine: new RestoreMedicineUseCase(medicines),
   };
   const controller = new MedicineController(dependencies);
-  return { controller, routes: createMedicineRoutes(controller) };
+  return { controller, routes: createMedicineRoutes(controller), doseReader, doseDeduction };
 }

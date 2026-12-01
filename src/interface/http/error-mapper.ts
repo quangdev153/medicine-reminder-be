@@ -1,19 +1,19 @@
+import { randomUUID } from 'node:crypto';
 import { DomainError } from '../../domain/domain-error.js';
 import { ZodError } from 'zod';
 import type { ErrorRequestHandler } from 'express';
 
 export const errorMapper: ErrorRequestHandler = (error, _request, response, next) => {
-  void next;
-  if (error instanceof ZodError || error instanceof DomainError) {
-    response.status(400).json({
-      error_code: 'BAD_REQUEST',
-      message: error instanceof ZodError ? 'Invalid request' : error.message,
-    });
+  if (response.headersSent) {
+    next(error);
     return;
   }
 
-  response.status(500).json({
-    error_code: 'INTERNAL_ERROR',
-    message: 'Internal server error',
+  const badRequest = error instanceof ZodError || error instanceof DomainError;
+  response.status(badRequest ? 400 : 500).json({
+    error_code: badRequest ? 'BAD_REQUEST' : 'INTERNAL_ERROR',
+    message: badRequest ? 'Invalid request' : 'Internal server error',
+    request_id: randomUUID(),
+    timestamp: new Date().toISOString(),
   });
 };

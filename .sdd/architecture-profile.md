@@ -37,6 +37,8 @@ Thứ tự: profile đã được Human approve → repository evidence rõ ràn
 | ODM / query layer | Mongoose | APPROVED | quyết định explicit của Human ngày 2026-11-17; dependency được ghi trong `package.json` và `package-lock.json` |
 | Validation library | Zod | APPROVED | quyết định explicit của Human ngày 2026-11-17; dependency được ghi trong `package.json` và `package-lock.json` |
 | Test framework | Vitest | APPROVED | quyết định explicit của Human ngày 2026-11-17; dependency được ghi trong `package.json` và `package-lock.json` |
+| Upload service / SDK | Cloudinary Node.js SDK (`cloudinary`) | APPROVED | Human-approved for `dose-log`; installed version range `^2.11.0` in `package.json`, resolved in `package-lock.json` |
+| Multipart middleware | Multer (`multer`) cho Express multipart/form-data | APPROVED | Human-approved for `dose-log`; installed version range `^2.5.0` in `package.json`, resolved in `package-lock.json`; `@types/multer` dev version range `^2.3.0` |
 | Lint | ESLint | APPROVED | quyết định explicit của Human ngày 2026-11-17; `eslint.config.mjs` hiện diện và dependency được khóa trong `package-lock.json` |
 | Typecheck | `tsc --noEmit` | APPROVED | quyết định explicit của Human ngày 2026-11-17; `tsconfig.json` hiện diện |
 | Build | N/A | N/A | Chưa deploy ở giai đoạn này; chưa cần build command |
@@ -59,6 +61,7 @@ Sau khi Human tự chuẩn bị tooling, các lệnh dưới đây đã được
 | Typecheck | `npx tsc --noEmit` | APPROVED | Human đã chạy; exit code 0 |
 | Lint | `npx eslint .` | APPROVED | Human đã chạy; exit code 0 |
 | Test | `npx vitest run --passWithNoTests` | APPROVED | Human đã chạy; exit code 0; Vitest báo không có file test |
+| Cloudinary upload + Multer multipart verification | `npx tsc --noEmit`; `npx eslint .`; `npx vitest run --passWithNoTests` | APPROVED | PASS — all three commands executed after installation; typecheck exit code 0, lint exit code 0, Vitest exit code 0 with 4 files and 24 tests passed. |
 | Build | N/A | N/A | Chưa deploy ở giai đoạn này; chưa đặt build command |
 
 `package-lock.json` là lockfile dùng để khóa phiên bản package cho npm. Ba exact command đã được Human chạy thành công và được approve trong profile; Build giữ `N/A` vì chưa deploy ở giai đoạn này. Việc tiếp tục Plan/Tasks vẫn cần review/gate riêng của từng artifact.
@@ -82,17 +85,19 @@ Downstream impact: Plan/Tasks tương lai phải dùng các binding và exact co
 ## AI Agent Recommendation
 
 - Status: PENDING HUMAN REVIEW
-- Scope: `.sdd/architecture-profile.md` — approved technology bindings and verification evidence for medicine-reminder-be.
-- Recommendation: Use the approved TypeScript/Node.js v22.21.1, npm lockfile, Clean Architecture, Express, MongoDB Atlas, Mongoose, Zod, Vitest, ESLint and approved verification commands for downstream planning. Build remains `N/A` because the project has not entered deployment scope.
-- Evidence: Human Final Review `APPROVED` by Bin on 2026-11-23; repository evidence in `package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.mjs` and `src/shared/index.ts`; Human reported the three verification commands exit code 0.
-- Risks and assumptions: Test command passed with `--passWithNoTests` while no test file exists, so it does not prove application behavior. MongoDB Atlas has no connection/config evidence yet. Build will require a new decision when deployment/build scope appears.
-- Alternatives considered: No build command was invented; no package/config/code was changed; no DB connection or deployment behavior was inferred.
-- Required human decision: None for the approved profile bindings and commands. Re-open review if bindings, exact commands, deployment scope or material evidence changes.
+- Scope: `.sdd/architecture-profile.md` — add Cloudinary Node.js SDK and Multer bindings for the approved `dose-log` upload direction.
+- Recommendation: Review and approve or revise the proposed package bindings and exact verification command set before any dependency installation or Plan/Tasks that rely on them. The packages are not currently present; no package or lockfile was changed in this update.
+- Evidence: Human specified Cloudinary upload and Multer multipart/form-data handling for `dose-log`; `package.json`/`package-lock.json` now record `cloudinary` ^2.11.0, `multer` ^2.5.0 and `@types/multer` ^2.3.0. After installation, `npx tsc --noEmit`, `npx eslint .`, and `npx vitest run --passWithNoTests` all exited 0; Vitest ran 4 files / 24 tests.
+- Risks and assumptions: The approved manifest ranges are recorded; exact resolved package versions are pinned by `package-lock.json`. Profile approval does not grant execution authority for later feature work.
+- Alternatives considered: Keep binding status pending instead of claiming installed repository evidence or selecting unreviewed versions; defer package installation to a governed task.
+- Required human decision: Review this profile and persist `APPROVED`, `REVISE`, or `REJECTED` via `/sdd-review --target=.sdd/architecture-profile.md --status=<...> --reviewer="Bin" --decision="..." --follow-up="..."`.
 
 ## Human Final Review
 
 - Status: APPROVED
-- Decision: Phê duyệt Architecture Profile v1.0.0 với stack TypeScript, Express, Mongoose, MongoDB Atlas, Zod, Vitest, ESLint
+- Decision: Phê duyệt bổ sung binding cloudinary và multer kèm exact verification commands vào Architecture Profile cho feature dose-log.
 - Reviewer: Bin
-- Reviewed at: 2026-11-23T23:11:51+07:00
-- Follow-up: /sdd-plan --feature=medicine-inventory
+- Reviewed at: 2026-11-27T19:58:50+07:00
+- Follow-up: Cấp version và cài `cloudinary` cùng `multer` trong task dependency riêng đã được duyệt; sau đó chạy ba exact verification commands trước khi dùng bindings trong Plan/Tasks.
+
+

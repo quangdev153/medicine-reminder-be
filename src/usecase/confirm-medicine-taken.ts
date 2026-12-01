@@ -1,4 +1,4 @@
-import { DomainError } from '../domain/domain-error.js';
+import { DeductMedicineDoseUseCase } from './deduct-medicine-dose.js';
 import type { AlarmOccurrenceConsumption, ConsumptionOutcome } from './alarm-occurrence-consumption.js';
 import type { MedicineRepository } from './medicine-repository.js';
 
@@ -12,10 +12,11 @@ export interface ConfirmMedicineTakenResult {
 }
 
 export class ConfirmMedicineTakenUseCase {
-  constructor(
-    private readonly medicines: MedicineRepository,
-    private readonly consumption: AlarmOccurrenceConsumption,
-  ) {}
+  private readonly deduction: DeductMedicineDoseUseCase;
+
+  constructor(medicines: MedicineRepository, consumption: AlarmOccurrenceConsumption) {
+    this.deduction = new DeductMedicineDoseUseCase(medicines, consumption);
+  }
 
   /**
    * @ears .sdd/features/medicine-inventory/SPEC.md#REQ-006
@@ -24,17 +25,7 @@ export class ConfirmMedicineTakenUseCase {
    * @ears .sdd/features/medicine-inventory/SPEC.md#NFR-002
    */
   async execute(input: ConfirmMedicineTakenInput): Promise<ConfirmMedicineTakenResult> {
-    const occurrenceId = input.alarmOccurrenceId.trim();
-    if (!occurrenceId) throw new DomainError('alarm-occurrence-id is invalid');
-    if (!input.medicineId.trim()) throw new DomainError('medicine id is invalid');
-
-    const outcome = await this.consumption.consumeOnce(occurrenceId, input.medicineId, async () => {
-      const medicine = await this.medicines.findById(input.medicineId);
-      if (!medicine) throw new DomainError('medicine not found');
-      medicine.confirmTaken();
-      await this.medicines.save(medicine);
-    });
-
-    return { outcome };
+    const result = await this.deduction.execute(input);
+    return { outcome: result.status };
   }
 }
