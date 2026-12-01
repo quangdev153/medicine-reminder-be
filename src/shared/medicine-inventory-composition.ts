@@ -13,6 +13,9 @@ import { MongoAlarmOccurrenceConsumptionStore } from '../infra/mongodb/alarm-occ
 import { MongooseMedicineRepository } from '../infra/mongodb/mongoose-medicine-repository.js';
 import { MedicineController, type MedicineControllerDependencies } from '../interface/http/medicine-controller.js';
 import { createMedicineRoutes } from '../interface/http/medicine-routes.js';
+import { CloudinaryDoseLogMedia } from '../infra/cloudinary/cloudinary-dose-log-media.js';
+import { GeminiMedicineNameExtractor } from '../infra/ai/gemini-medicine-name-extractor.js';
+import { ExtractMedicineNameUseCase } from '../usecase/extract-medicine-name.js';
 
 export interface MedicineInventoryComposition {
   controller: MedicineController;
@@ -26,8 +29,9 @@ export function createMedicineInventoryComposition(): MedicineInventoryCompositi
   const consumption: AlarmOccurrenceConsumption = new MongoAlarmOccurrenceConsumptionStore(medicines);
   const doseReader = new MedicineDoseReaderUseCase(medicines);
   const doseDeduction = new DeductMedicineDoseUseCase(medicines, consumption);
+  const media = new CloudinaryDoseLogMedia();
   const dependencies: MedicineControllerDependencies = {
-    createMedicine: new CreateMedicineUseCase(medicines),
+    createMedicine: new CreateMedicineUseCase(medicines, media),
     listActiveMedicines: new ListActiveMedicinesUseCase(medicines),
     addMedicineStock: new AddMedicineStockUseCase(medicines),
     updateMedicine: new UpdateMedicineUseCase(medicines),
@@ -35,6 +39,7 @@ export function createMedicineInventoryComposition(): MedicineInventoryCompositi
     moveMedicineToTrash: new MoveMedicineToTrashUseCase(medicines),
     listTrashMedicines: new ListTrashMedicinesUseCase(medicines),
     restoreMedicine: new RestoreMedicineUseCase(medicines),
+    extractMedicineName: new ExtractMedicineNameUseCase(new GeminiMedicineNameExtractor()),
   };
   const controller = new MedicineController(dependencies);
   return { controller, routes: createMedicineRoutes(controller), doseReader, doseDeduction };

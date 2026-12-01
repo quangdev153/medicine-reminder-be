@@ -24,7 +24,7 @@ export class CloudinaryDoseLogMedia implements DoseLogMedia {
     }
   }
 
-  async upload(buffer: Buffer, mimeType: string): Promise<UploadedDoseLogImage> {
+  async upload(buffer: Buffer, mimeType: string, folder = 'medicine-reminder/dose-logs'): Promise<UploadedDoseLogImage> {
     const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
     if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
       throw new Error('Image upload failed');
@@ -32,7 +32,7 @@ export class CloudinaryDoseLogMedia implements DoseLogMedia {
     const result = await new Promise<UploadApiResponse>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {
-          folder: 'medicine-reminder/dose-logs',
+          folder,
           resource_type: 'image',
           type: 'upload',
           format: mimeType.split('/')[1],

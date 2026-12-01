@@ -11,10 +11,12 @@ import {
 function toMedicine(document: MedicineDocument): Medicine {
   return Medicine.create({
     id: document.medicineId,
-    name: document.name,
+    name: document.name ?? null,
     quantity: Number(document.quantity),
     unit: document.unit as MedicineUnit,
     dose: Number(document.dose),
+    photoUrl: document.photoUrl ?? null,
+    photoPublicId: document.photoPublicId ?? null,
     state: document.state,
   });
 }
@@ -52,6 +54,8 @@ export class MongooseMedicineRepository implements MedicineRepository {
           quantity: medicine.quantity.toString(),
           unit: medicine.unit,
           dose: medicine.dose.toString(),
+          photoUrl: medicine.photoUrl,
+          photoPublicId: medicine.photoPublicId,
           state: medicine.state,
         },
       },

@@ -4,6 +4,6 @@ export interface DoseLogMediaUpload {
 }
 
 export interface DoseLogMedia {
-  upload(buffer: Buffer, mimeType: string): Promise<DoseLogMediaUpload>;
+  upload(buffer: Buffer, mimeType: string, folder?: string): Promise<DoseLogMediaUpload>;
   delete(publicId: string): Promise<void>;
 }

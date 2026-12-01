@@ -6,29 +6,46 @@ export type MedicineState = 'active' | 'trash';
 
 export interface MedicineProps {
   id: string;
-  name: string;
+  name?: string | null;
   quantity: number;
   unit: MedicineUnit;
   dose: number;
+  photoUrl?: string | null;
+  photoPublicId?: string | null;
   state?: MedicineState;
 }
 
+interface MedicineStateData extends Omit<Required<MedicineProps>, 'name'> {
+  name: string | null;
+}
+
 export class Medicine {
-  private constructor(private readonly props: Required<MedicineProps>) {}
+  private constructor(private readonly props: MedicineStateData) {}
 
   static create(input: MedicineProps): Medicine {
-    if (!input.name.trim()) throw new DomainError('name must not be empty');
+    const name = input.name?.trim() || null;
+    const photoUrl = input.photoUrl?.trim() || null;
+    const photoPublicId = input.photoPublicId?.trim() || null;
+    if (!name && !photoUrl) throw new DomainError('medicine name or photo is required');
     if (!isMedicineUnit(input.unit)) throw new DomainError('unit is not supported');
     assertFiniteNonNegative(input.quantity, 'quantity');
     assertPositive(input.dose, 'dose');
-    return new Medicine({ ...input, state: input.state ?? 'active' });
+    return new Medicine({
+      ...input,
+      name,
+      photoUrl,
+      photoPublicId,
+      state: input.state ?? 'active',
+    });
   }
 
   get id(): string { return this.props.id; }
-  get name(): string { return this.props.name; }
+  get name(): string | null { return this.props.name; }
   get quantity(): number { return this.props.quantity; }
   get unit(): MedicineUnit { return this.props.unit; }
   get dose(): number { return this.props.dose; }
+  get photoUrl(): string | null { return this.props.photoUrl; }
+  get photoPublicId(): string | null { return this.props.photoPublicId; }
   get state(): MedicineState { return this.props.state; }
   get needsRestockWarning(): boolean { return this.props.quantity === 0; }
 
@@ -44,11 +61,12 @@ export class Medicine {
 
   updateMetadata(name: string, unit: MedicineUnit, dose: number): void {
     this.ensureActive();
-    if (!name.trim()) throw new DomainError('name must not be empty');
+    const normalizedName = name.trim() || null;
+    if (!normalizedName && !this.props.photoUrl) throw new DomainError('medicine name or photo is required');
     if (!isMedicineUnit(unit)) throw new DomainError('unit is not supported');
     if (unit !== this.props.unit) throw new DomainError('unit changes are not supported');
     assertPositive(dose, 'dose');
-    this.props.name = name;
+    this.props.name = normalizedName;
     this.props.dose = dose;
   }
 
