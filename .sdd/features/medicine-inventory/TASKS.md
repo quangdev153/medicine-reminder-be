@@ -1,12 +1,12 @@
 # Tasks — medicine-inventory
 
-- Version: 0.1.0
-- Status: APPROVED
+- Version: 1.0.0
+- Status: DRAFT
 - Feature: `medicine-inventory`
-- Context: `.sdd/features/medicine-inventory/CONTEXT.md` — `APPROVED`
-- Specification: `.sdd/features/medicine-inventory/SPEC.md` v0.1.2 — `APPROVED & LOCKED`
-- Plan: `.sdd/features/medicine-inventory/PLAN.md` v0.1.0 — `APPROVED`
-- Architecture Profile: `.sdd/architecture-profile.md` v1.0.0 — `APPROVED`
+- Context: `.sdd/features/medicine-inventory/CONTEXT.md` — extension `DRAFT`
+- Specification: `.sdd/features/medicine-inventory/SPEC.md` v1.0.0 — `DRAFT`
+- Plan: `.sdd/features/medicine-inventory/PLAN.md` v1.0.0 — `DRAFT`
+- Architecture Profile: `.sdd/architecture-profile.md` v1.1.0 — extension `PENDING HUMAN REVIEW`
 - Project Ownership: `solo`
 - Agent Execution: `direct`
 - Decision owner: Human project owner — Bin
@@ -177,14 +177,92 @@ T001 → T002 → T003 → T004 → T005 → T006 → T007
 - Execution readiness: sequential-handoff; direct; exclusive review/evidence paths.
 - Requirement trace: Toàn bộ `@ears .sdd/features/medicine-inventory/SPEC.md#REQ-001` đến `#REQ-011` và NFR liên quan.
 
+## Photo & AI Extraction — task records
+
+**Governance warning:** TASKS v1.0.0, SPEC v1.0.0 and PLAN v1.0.0 are drafts pending review. T010–T014 are retrospective evidence/reconciliation entries only. No extension task grants were observed; these entries do not grant retroactive authority. Do not replay merged source work. Human must disposition gaps and authorize any new remediation scope.
+
+T009 → T010 → T011 → T012 → T013 → T014. IDs mới chỉ áp dụng extension; T001–T009/history không bị đánh lại số. Source/tests đã tồn tại; checklist dưới đây ghi trạng thái governance pending, không yêu cầu implement lại.
+
+- [ ] T010 — Photo domain/persistence/create
+- Intent reference: REQ-001, REQ-002, REQ-012, REQ-014.
+- Input and expected outcome: Merged implementation; Nullable fields, legacy defaults, internal public ID and cleanup.
+- Layer and file boundary: src/domain/medicine.ts; src/usecase/create-medicine.ts; src/infra/mongodb/medicine-model.ts, mongoose-medicine-repository.ts; đợt hiện tại chỉ sửa .sdd.
+- Owner and dependencies: Human project owner — Bin; blockedBy: T009.
+- Estimated effort: 1–4 giờ; sizing signal: within-guideline.
+- Profile binding and exact verification command: baseline bindings APPROVED; Gemini extension binding PENDING; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run` are observed evidence only; extension command approval pending.
+- Scope category: public contract + runtime/security + persistence/external side effects.
+- Human checkpoint: extension review PENDING; no execution grant observed/created retrospectively.
+- Shared contract and sync-back: frozen occurrence v1.0.0 unchanged; /sdd-sync: N/A.
+- High-risk/post-code route: Photo/AI trace and post-code reports; Human Final Review PENDING.
+- Execution readiness: retrospective reconciliation only; do not replay completed source work or reuse baseline grants.
+
+- [ ] T011 — Shared image/media and protected HTTP
+- Intent reference: REQ-013, REQ-014, NFR-008, NFR-010.
+- Input and expected outcome: Merged implementation; JSON/multipart, dynamic folders, auth order, DTO safety.
+- Layer and file boundary: src/interface/http/image-upload.ts, dose-log-upload.ts, medicine-controller.ts, medicine-routes.ts, medicine-schemas.ts, medicine-presenter.ts, error-mapper.ts; src/infra/cloudinary/cloudinary-dose-log-media.ts; src/usecase/dose-log-media.ts; đợt hiện tại chỉ sửa .sdd.
+- Owner and dependencies: Human project owner — Bin; blockedBy: T010.
+- Estimated effort: 1–4 giờ; sizing signal: within-guideline.
+- Profile binding and exact verification command: existing Express/Multer/Cloudinary bindings APPROVED; Photo/AI extension PENDING; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run` are observed evidence only, extension approval pending.
+- Scope category: public contract + runtime/security + persistence/external side effects.
+- Human checkpoint: extension review PENDING; no execution grant observed/created retrospectively.
+- Shared contract and sync-back: frozen occurrence v1.0.0 unchanged; /sdd-sync: N/A.
+- High-risk/post-code route: Photo/AI trace and post-code reports; Human Final Review PENDING.
+- Execution readiness: retrospective reconciliation only; do not replay completed source work or reuse baseline grants.
+
+- [ ] T012 — AI extraction port/adapter/composition
+- Intent reference: REQ-015, REQ-016, NFR-009.
+- Input and expected outcome: Merged implementation; 7s timeout/abort, safe fallback, no persistence/upload.
+- Layer and file boundary: src/usecase/medicine-name-extractor.ts, extract-medicine-name.ts; src/infra/ai/gemini-medicine-name-extractor.ts; src/shared/medicine-inventory-composition.ts; .env.example; đợt hiện tại chỉ sửa .sdd.
+- Owner and dependencies: Human project owner — Bin; blockedBy: T011.
+- Estimated effort: 1–4 giờ; sizing signal: within-guideline.
+- Profile binding and exact verification command: `@google/genai` binding PENDING HUMAN REVIEW; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run` observed PASS; no execution until profile review.
+- Scope category: public contract + runtime/security + persistence/external side effects.
+- Human checkpoint: extension review PENDING; no execution grant observed/created retrospectively.
+- Shared contract and sync-back: frozen occurrence v1.0.0 unchanged; /sdd-sync: N/A.
+- High-risk/post-code route: Photo/AI trace and post-code reports; Human Final Review PENDING.
+- Execution readiness: retrospective reconciliation only; do not replay completed source work or reuse baseline grants.
+
+- [ ] T013 — Photo/AI mock tests and regressions
+- Intent reference: REQ-012–016, NFR-008–010; AC13–19.
+- Input and expected outcome: Merged implementation; Mock providers, legacy data, response privacy, cleanup and dose-log regressions.
+- Layer and file boundary: tests/medicine-photo-ai.test.ts; tests/medicine-photo-persistence.test.ts; tests/medicine-photo-cloudinary.test.ts; đợt hiện tại chỉ sửa .sdd.
+- Owner and dependencies: Human project owner — Bin; blockedBy: T012.
+- Estimated effort: 1–4 giờ; sizing signal: within-guideline.
+- Profile binding and exact verification command: Vitest extension command `npx vitest run` observed PASS (11 files/76 tests); extension profile/command approval PENDING; no new execution.
+- Scope category: none (test/docs evidence).
+- Human checkpoint: extension review PENDING; no execution grant observed/created retrospectively.
+- Shared contract and sync-back: frozen occurrence v1.0.0 unchanged; /sdd-sync: N/A.
+- High-risk/post-code route: Photo/AI trace and post-code reports; Human Final Review PENDING.
+- Execution readiness: retrospective reconciliation only; do not replay completed source work or reuse baseline grants.
+
+- [ ] T014 — Trace and security delivery review
+- Intent reference: REQ-001–016, NFR-001–010 impact.
+- Input and expected outcome: Merged implementation; current docs-only evidence reconciliation.
+- Layer and file boundary: `.sdd/reviews/trace-medicine-inventory-photo-ai.md`; `.sdd/reviews/post-code-medicine-inventory-photo-ai.md`; TASKS.md; this documentation pass only.
+- Owner and dependencies: Human project owner — Bin; blockedBy: T013.
+- Estimated effort: 1–2 hours; sizing signal: within-guideline.
+- Profile binding and exact verification command: exact current evidence is `npx tsc --noEmit`, `npx eslint .`, and `npx vitest run`; all PASS (11 files/76 tests); extension profile approval remains pending.
+- Scope category: none for docs-only reconciliation; original delivery included public response, persistence, runtime config and external processing.
+- Human checkpoint: this audit authorization covers only the named SDD paths; report Human Final Review remains PENDING.
+- Shared contract and sync-back: frozen occurrence v1.0.0 unchanged; `/sdd-sync: N/A`.
+- High-risk/post-code route: both Photo/AI reports; Human Final Review PENDING.
+- Execution readiness: docs-only reconciliation complete; Human review pending; no task grant created or inferred.
+
 ## Execution and governance notes
 
 - Chỉ `/add-execute` được cấp task execution grant. `TASKS.md` không tự cấp quyền chạy task.
 - `Project Ownership: solo` xác định Human accountability; `Agent Execution: direct` xác định route hiện tại, không bỏ qua checkpoint.
 - Không có task nào được chạy migration hoặc thao tác DB production. Nếu phát sinh schema/data mutation, phải backup trước, có rollback plan và Human checkpoint.
-- Không tạo task cho alarm scheduling, notification, expiry, hard delete, complex audit, authentication/public deployment, AI lookup, diagnosis, treatment advice hoặc build.
+- Không tạo task cho alarm scheduling, notification, expiry, hard delete, complex audit, auth redesign/public deployment, AI drug lookup, diagnosis, treatment advice hoặc build. Visible-label extraction là extension đã được ghi riêng ở T010–T014.
 
 ## Current Handoff State
+
+### Photo & AI — current documentation reconciliation
+- Source/test implementation observed merged; current exact checks PASS 11 files/76 tests. No new source/test/live service action.
+- T001–T009 markers and old execution records preserved as historical baseline; Photo/AI T010–T014 await Human review/disposition.
+- No new execution grant is fabricated. Baseline delivery READY below is historical, not approval for Photo/AI scope.
+- Reports: [trace](../../reviews/trace-medicine-inventory-photo-ai.md), [post-code](../../reviews/post-code-medicine-inventory-photo-ai.md).
+
 
 - Feature: `medicine-inventory`
 - Last execution: T002 direct execution attempt
@@ -195,7 +273,8 @@ T001 → T002 → T003 → T004 → T005 → T006 → T007
 - T007: COMPLETED — 9 domain/usecase unit tests pass; Human approved trace disposition and accepted persistence/concurrency integration tests requiring real Atlas as separate checkpointed work.
 - T008: COMPLETED — all three approved commands pass; Vitest ran 2 files / 9 tests; no database connection or mutation.
 - T009: COMPLETED — delivery report `.sdd/reviews/post-code-medicine-inventory-t009.md` Human-approved; residual Atlas/HTTP E2E gaps explicitly accepted for separately checkpointed future work.
-- Feature delivery: READY for approved internal scope; not a claim of live Atlas or HTTP E2E verification.
+- Baseline T001–T009 delivery: READY under historical reviewed scope; not a claim of live Atlas or HTTP E2E verification.
+- Photo/AI T010–T014: retrospective implementation evidence only; no execution grants/checkpoints observed; pending artifact reviews and disposition.
 
 ## Execution Record — E-medicine-inventory-all-A2
 
@@ -338,18 +417,37 @@ T001 → T002 → T003 → T004 → T005 → T006 → T007
 - Sync-back decision: `/sdd-trace` for domain requirements; `/sdd-sync` N/A for T002
 
 
-- Status: PENDING HUMAN REVIEW
-- Scope: `.sdd/features/medicine-inventory/TASKS.md` v0.1.0 — task decomposition cho Plan đã APPROVED.
-- Recommendation: Review task boundaries, T001 shared contract, T005 atomic persistence, T007 verification coverage, checkpoint và execution readiness trước khi cấp grant. Giữ review `PENDING`; không chạy `/add-execute` trước Human approval.
-- Evidence: Context `APPROVED`; Spec v0.1.2 `APPROVED & LOCKED`; Plan v0.1.0 `APPROVED`; Architecture Profile v1.0.0 `APPROVED`; exact verification commands đã được profile approve.
-- Risks and assumptions: Atomicity mechanism và decimal representation được implementation chọn trong boundaries đã Human approve; alarm feature phải cung cấp stable `alarm-occurrence-id`; MongoDB Atlas connection evidence/config chưa có. Test command hiện có `--passWithNoTests`, nên chỉ kết luận behavior sau khi tests thực sự được thêm.
-- Alternatives considered: Không gộp tất cả implementation vào một task lớn; không chạy worker orchestration; không invent build command, migration hoặc fallback idempotency key.
-- Required human decision: Human approve/revise TASKS.md, xác nhận owner/boundary và Follow-up. Sau approval mới đủ điều kiện dùng `/add-execute --feature=medicine-inventory --all` nếu preflight/grant/checkpoint đạt.
+## Change Impact Record — Photo & AI Extraction
 
-## Human Final Review
+- **Changed intent, requirement, architecture, or task assumption:** Đối chiếu extension đã merge: name-or-photo, upload chung, Gemini extraction fail-safe.
+- **Feature Lock boundary affected:** Thêm ảnh và visible-name extraction; không đổi tồn kho/lifecycle/occurrence semantics.
+- **Material state-change classification:** Public response, persistence schema, runtime config, external processing; lần này chỉ sửa tài liệu.
+- **Downstream artifacts invalidated:** Approval mới cho phần extension ở Context/Spec/Plan/Tasks/profile đang PENDING; lịch sử cũ không bị xóa. Không thay source/tests.
+- **Required trace, test, and sync actions:** Trace và post-code Photo/AI; tsc/eslint/vitest PASS 11 files, 76 tests; /sdd-sync: N/A vì frozen contract giữ nguyên.
+- **Review follow-up:** Human review revised artifacts/reports; không tạo grant hồi tố.
+
+## Previous Human Review — TASKS v0.1.0 baseline
 
 - Status: APPROVED
 - Decision: Phê duyệt TASKS.md v0.1.0 (T001-T009) cho feature medicine-inventory, xác nhận owner Bin và các file boundary.
 - Reviewer: Bin
 - Reviewed at: 2026-11-24T00:18:51+07:00
 - Follow-up: /add-execute --feature=medicine-inventory --all
+
+## AI Agent Recommendation
+
+- **Status:** PENDING HUMAN REVIEW
+- **Scope:** TASKS v1.0.0 — T010–T014
+- **Recommendation:** Review phần mở rộng Photo & AI Extraction và các giới hạn đã ghi; implementation đã merge không tự cấp approval cho artifact mới.
+- **Evidence:** Merged implementation, exact checks, Photo/AI trace/post-code reports.
+- **Risks and assumptions:** No retrospective grants; source @ears for added requirements remains incomplete; VP8X retained.
+- **Alternatives considered:** Ghi extension trong feature hiện có để tránh chia đôi contract; giữ requirement/task ID cũ và lịch sử hoàn thành.
+- **Required human decision:** Human ghi APPROVED, REVISE hoặc REJECTED qua /sdd-review cho artifact này trước downstream execution.
+
+## Human Final Review
+
+- **Status:** PENDING
+- **Decision:**
+- **Reviewer:**
+- **Reviewed at:**
+- **Follow-up:** Review cùng trace/post-code Photo & AI; không cấp execution grant từ tài liệu này.
