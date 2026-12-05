@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "node --experimental-strip-types --watch src/server.ts",
-    "start": "npx tsx watch --env-file=.env src/server.ts",
+    "start": "npx tsx src/server.ts",
     "test": "vitest run --passWithNoTests"
   },
   "keywords": [],
