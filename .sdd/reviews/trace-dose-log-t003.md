@@ -1,63 +1,63 @@
-# Trace Report — dose-log T003
+# Báo cáo Truy vết — dose-log T003
 
-- Feature: `dose-log`
-- Scope: `T003`
-- Specification: `.sdd/features/dose-log/SPEC.md` v0.1.0 — `APPROVED & LOCKED`
-- Plan: `.sdd/features/dose-log/PLAN.md` v0.1.0 — `APPROVED`
-- Task: `.sdd/features/dose-log/TASKS.md` T003
-- Execution: `E-dose-log-all-A2`; grant `G-dose-log-T003-A2`; direct; host evidence `UNVERIFIED`
-- Trace status: `PENDING HUMAN REVIEW`
+- Tính năng: `dose-log`
+- Phạm vi: `T003`
+- Đặc tả: `.sdd/features/dose-log/SPEC.md` v0.1.0 — `APPROVED & LOCKED`
+- Kế hoạch: `.sdd/features/dose-log/PLAN.md` v0.1.0 — `APPROVED`
+- Nhiệm vụ: `.sdd/features/dose-log/TASKS.md` T003
+- Thực thi: `E-dose-log-all-A2`; grant `G-dose-log-T003-A2`; direct; bằng chứng host `UNVERIFIED`
+- Trạng thái trace: `PENDING HUMAN REVIEW`
 
-## Requirement trace
+## Truy vết yêu cầu
 
-| Requirement | Plan component | T003 code evidence | Test status | T003 trace result |
+| Yêu cầu | Thành phần kế hoạch | Bằng chứng code T003 | Trạng thái kiểm thử | Kết quả trace T003 |
 | :--- | :--- | :--- | :--- | :--- |
-| `REQ-002` | Media port + Cloudinary adapter | `src/usecase/dose-log-media.ts`; Cloudinary adapter configures folder `medicine-reminder/dose-logs`, `resource_type=image`, `type=upload`, checks HTTPS `secure_url`, reads runtime credentials | No T003-specific provider tests; exact baseline commands PASS; T007 owns feature tests | Partial: adapter behavior implemented; workflow integration in T004 |
-| `REQ-003` | Multer boundary + image validator | `src/interface/http/dose-log-upload.ts`: `memoryStorage()`, one-file limit, 5 MiB bound, MIME whitelist and JPEG/PNG/WebP magic bytes | No T003-specific file-validation tests; T007 owns them | Partial: validator present; request integration and no-side-effect assertions still need T005/T007 |
-| `REQ-006` | Cloudinary upload/delete media port | Adapter uploads and supports destroy using `public_id`; upload options match approved image/public type | No T003-specific provider failure/cleanup tests; T007 owns these | Partial: adapter operations present; orchestration/compensation occurs in T004 |
-| `REQ-009` | Safe provider boundary | Adapter emits generic upload/cleanup errors and does not include provider payload in returned error text | No T003-specific error contract tests; interface mapping belongs to later integration tasks | Partial: adapter avoids returning provider details; end-to-end ENG-02 mapping not in T003 |
-| `NFR-003` | Bounded image upload | Multer 5 MiB and single-file limits; declared MIME and detected signature checked | No feature-specific tests yet; T007 | Partial: local configuration/validation evidence only |
-| `NFR-005` | Cloudinary lifecycle | Adapter offers delete by `public_id`; no automatic TTL behavior introduced | No live Cloudinary verification | Partial: no provider retention configuration verification claimed |
-| `NFR-006` | Secret/provider error handling | Credentials are read from runtime environment; generic adapter errors | No secret/provider integration test | Partial: static code review only |
+| `REQ-002` | Port media + adapter Cloudinary | `src/usecase/dose-log-media.ts`; adapter Cloudinary cấu hình folder `medicine-reminder/dose-logs`, `resource_type=image`, `type=upload`, kiểm tra HTTPS `secure_url`, đọc credential từ runtime | Không có kiểm thử provider riêng cho T003; các lệnh baseline chính xác PASS; T007 phụ trách kiểm thử tính năng | Một phần: hành vi adapter đã triển khai; tích hợp workflow thuộc T004 |
+| `REQ-003` | Ranh giới Multer + trình kiểm tra hình ảnh | `src/interface/http/dose-log-upload.ts`: `memoryStorage()`, giới hạn một file, giới hạn 5 MiB, whitelist MIME và magic bytes JPEG/PNG/WebP | Không có kiểm thử xác thực file riêng cho T003; T007 phụ trách | Một phần: đã có validator; tích hợp request và xác nhận không có side effect vẫn cần T005/T007 |
+| `REQ-006` | Port media upload/delete Cloudinary | Adapter upload và hỗ trợ destroy qua `public_id`; các tuỳ chọn upload khớp loại image/public đã duyệt | Không có kiểm thử lỗi/dọn dẹp provider riêng cho T003; T007 phụ trách | Một phần: đã có các thao tác adapter; orchestration/compensation diễn ra ở T004 |
+| `REQ-009` | Ranh giới provider an toàn | Adapter phát sinh lỗi upload/cleanup chung và không đưa payload provider vào nội dung lỗi trả về | Không có kiểm thử contract lỗi riêng cho T003; mapping ở interface thuộc các nhiệm vụ tích hợp sau | Một phần: adapter tránh trả về chi tiết provider; mapping end-to-end ENG-02 không thuộc T003 |
+| `NFR-003` | Giới hạn upload hình ảnh | Giới hạn Multer 5 MiB và một file; MIME khai báo và signature phát hiện được kiểm tra | Chưa có kiểm thử riêng cho tính năng; T007 | Một phần: chỉ có bằng chứng cấu hình/xác thực cục bộ |
+| `NFR-005` | Vòng đời Cloudinary | Adapter hỗ trợ xoá theo `public_id`; không giới thiệu hành vi TTL tự động | Không xác minh Cloudinary thật | Một phần: không tuyên bố xác minh cấu hình lưu trữ của provider |
+| `NFR-006` | Xử lý secret/lỗi provider | Credential được đọc từ môi trường runtime; lỗi adapter dạng chung | Không có kiểm thử tích hợp secret/provider | Một phần: chỉ có review code tĩnh |
 
-## Architecture and contract consistency
+## Tính nhất quán kiến trúc và contract
 
-- The usecase media port contains no Cloudinary SDK import; the provider adapter is under `src/infra/cloudinary/`; Multer handling is under `src/interface/http/`.
-- `.sdd/shared_context.md` still records `alarm-occurrence-confirmation-v1` v1.0.0 as `FROZEN`, with the same owner, producer, consumer, shape and compatibility statement. T003 makes no inventory schema or contract change.
-- No live Cloudinary call, live database operation, migration, or deployment was performed.
-- No scope change or frozen-contract `DRIFT` was found for T003.
+- Port media của usecase không chứa import Cloudinary SDK; adapter provider nằm dưới `src/infra/cloudinary/`; xử lý Multer nằm dưới `src/interface/http/`.
+- `.sdd/shared_context.md` vẫn ghi `alarm-occurrence-confirmation-v1` v1.0.0 là `FROZEN`, với cùng owner, producer, consumer, shape và phát biểu tương thích. T003 không thay đổi schema hay contract của inventory.
+- Không thực hiện lời gọi Cloudinary thật, thao tác database thật, migration hay deploy.
+- Không phát hiện thay đổi phạm vi hay `DRIFT` contract đóng băng nào cho T003.
 
-## Exact verification evidence
+## Bằng chứng xác thực chính xác
 
 - `npx tsc --noEmit` — PASS
 - `npx eslint .` — PASS
-- `npx vitest run --passWithNoTests` — PASS; 4 files, 24 tests. These are current repository tests, not T003-specific behavioral coverage.
+- `npx vitest run --passWithNoTests` — PASS; 4 file, 24 kiểm thử. Đây là các kiểm thử hiện có của repository, không phải độ phủ hành vi riêng cho T003.
 
-## Sync decision
+## Quyết định sync
 
 - `/sdd-sync`: `N/A`
-- Reason: the implementation is feature-local and the frozen `medicine-inventory` contract's ID/version/owner/producer/consumer/shape/compatibility are unchanged.
+- Lý do: implementation mang tính cục bộ trong tính năng và ID/version/owner/producer/consumer/shape/tương thích của contract `medicine-inventory` đóng băng không đổi.
 
-## Residual gaps
+## Khoảng trống còn lại
 
-- T003-specific automated tests for supported/unsupported MIME, corresponding magic bytes, missing file, one-file/size limits, Cloudinary option mapping, HTTPS URL handling, and upload/delete failure handling remain assigned to T007.
-- Full request side-effect ordering, ENG-02 transport mapping, and compensation coordination belong to dependent T004/T005 work and are not claimed as T003 completion evidence.
-- Magic-byte signatures do not establish full image decodability; no broader image parsing guarantee is claimed.
+- Các kiểm thử tự động riêng cho T003 về MIME được hỗ trợ/không được hỗ trợ, magic bytes tương ứng, thiếu file, giới hạn một file/kích thước, mapping tuỳ chọn Cloudinary, xử lý URL HTTPS và xử lý lỗi upload/delete vẫn được giao cho T007.
+- Thứ tự side effect đầy đủ của request, mapping transport của ENG-02 và điều phối compensation thuộc phần việc phụ thuộc T004/T005 và không được tuyên bố là bằng chứng hoàn tất T003.
+- Signature magic bytes không khẳng định hình ảnh có thể giải mã hoàn toàn; không tuyên bố bảo đảm parsing hình ảnh rộng hơn.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
-- **Status:** `PENDING HUMAN REVIEW`
-- **Scope:** T003 requirement trace and sync decision.
-- **Recommendation:** Human reviewer Bin should disposition the trace and accept that automated behavioral coverage remains in T007 before T003 is marked complete.
-- **Evidence:** Locked SPEC v0.1.0, approved PLAN v0.1.0, T003 task boundary, three implementation files, current exact command results, and unchanged frozen contract record.
-- **Risks and assumptions:** No live provider or Atlas behavior is evidenced. The current test suite has no T003-specific tests. T004/T005 integration remains unexecuted.
-- **Alternatives considered:** No unapproved content-sniffing package, no production Cloudinary call, no migration, and no frozen-contract mutation.
-- **Required human decision:** Review the persisted post-code report and trace; record review dispositions through the authorized human review workflow.
+- **Trạng thái:** `PENDING HUMAN REVIEW`
+- **Phạm vi:** Truy vết yêu cầu T003 và quyết định sync.
+- **Khuyến nghị:** Người đánh giá con người Bin nên phân xử trace và chấp nhận rằng độ phủ hành vi tự động vẫn còn ở T007 trước khi T003 được đánh dấu hoàn tất.
+- **Bằng chứng:** SPEC v0.1.0 đã khoá, PLAN v0.1.0 đã duyệt, ranh giới nhiệm vụ T003, ba file implementation, kết quả lệnh chính xác hiện tại và bản ghi contract đóng băng không đổi.
+- **Rủi ro và giả định:** Không có bằng chứng hành vi provider hay Atlas thật. Bộ kiểm thử hiện tại không có kiểm thử riêng cho T003. Tích hợp T004/T005 vẫn chưa thực hiện.
+- **Phương án thay thế đã cân nhắc:** Không thêm package content-sniffing chưa duyệt, không gọi Cloudinary production, không migration và không thay đổi contract đóng băng.
+- **Quyết định con người cần đưa ra:** Xem báo cáo post-code và trace đã lưu; ghi các phân xử review qua workflow review của con người được uỷ quyền.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
-- **Status:** `APPROVED`
-- **Decision:** Phê duyệt Trace Review cho T003 và xác nhận /sdd-sync: N/A
-- **Reviewer:** Bin
-- **Reviewed at:** 2026-11-30T16:33:38+07:00
-- **Follow-up:** /add-execute --feature=dose-log --all
+- **Trạng thái:** `APPROVED`
+- **Quyết định:** Phê duyệt Trace Review cho T003 và xác nhận /sdd-sync: N/A
+- **Người đánh giá:** Bin
+- **Thời điểm đánh giá:** 2026-11-30T16:33:38+07:00
+- **Theo dõi tiếp:** /add-execute --feature=dose-log --all

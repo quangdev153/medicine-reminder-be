@@ -5,6 +5,7 @@ const doseLogSchema = new Schema<DoseLogDocument>(
   {
     medicineId: { type: String, required: true },
     alarmOccurrenceId: { type: String, required: true, unique: true },
+    alarmId: { type: String, default: null },
     takenAt: { type: Date, required: true },
     pillsTaken: { type: Number, required: true },
     photoUrl: { type: String, required: true },

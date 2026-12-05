@@ -1,4 +1,4 @@
-# Post-code Review Report — medicine-inventory T005
+# Báo cáo đánh giá sau code — medicine-inventory T005
 
 - Feature: `medicine-inventory`
 - Task: `T005 — Implement Mongoose và MongoDB Atlas adapters`
@@ -9,7 +9,7 @@
 - Frozen contract consumed: `alarm-occurrence-confirmation-v1` v1.0.0 (`FROZEN`)
 - Plan: v0.1.0 (`APPROVED`), including Human decision dated 2026-11-25 for transaction strategy and URI source
 
-## Changed boundary
+## Ranh giới thay đổi
 
 T005 thay đổi đúng boundary `src/infra/mongodb/` và không thêm package, migration, live database operation hoặc credential.
 
@@ -27,7 +27,7 @@ Implementation summary:
 - `mongoose-medicine-repository.ts` triển khai `MedicineRepository`; query/save có thể tham gia transaction context hiện tại.
 - `alarm-occurrence-consumption-store.ts` tạo unique index trên `alarmOccurrenceId`; trong transaction, kiểm tra duplicate, insert occurrence và gọi apply callback để repository lưu deduction trong cùng transaction. Duplicate-key của occurrence được diễn giải là `duplicate`; lỗi khác propagate.
 
-## Requirement coverage
+## Độ phủ yêu cầu
 
 - `REQ-001`: Medicine schema lưu name, quantity, unit, dose, state; repository lưu medicine qua `medicineId`.
 - `REQ-004`: Repository persist thay đổi quantity do domain/usecase tính toán; không thay thế quy tắc cộng dồn của domain.
@@ -40,7 +40,7 @@ Implementation summary:
 - `NFR-001`: Persistence lưu Decimal128 và usecase/domain giữ quantity invariant; chưa xác minh constraint tại DB thật.
 - `NFR-002`: Transaction + unique-index strategy được implement; chưa có test/live Atlas evidence để xác minh runtime atomicity.
 
-## Exact approved commands and results
+## Lệnh đã phê duyệt chính xác và kết quả
 
 | Command | Result | Evidence |
 | :--- | :--- | :--- |
@@ -50,15 +50,15 @@ Implementation summary:
 
 Vitest chỉ xác nhận runner có thể chạy; không xác minh adapter, transaction, unique index, concurrency hoặc Decimal128 round-trip behavior.
 
-## Lint / audit / trace / sync status
+## Trạng thái lint / audit / trace / sync
 
 - Lint: `PASS` — `npx eslint .` exit code 0.
 - Audit: `PENDING HUMAN REVIEW` — report này chờ Human disposition; chưa có security scan command được profile approve.
-- Trace: `APPROVED` — `.sdd/reviews/trace-medicine-inventory-t005.md` approved by Human reviewer Bin; test gap accepted for T007 and `/sdd-sync` deferred to T006 integration.
+- Trace: `APPROVED` — `.sdd/reviews/trace-medicine-inventory-t005.md` đã được người đánh giá Bin phê duyệt; khoảng trống test được chấp nhận cho T007 và `/sdd-sync` được hoãn sang tích hợp T006.
 - Sync: `DEFERRED TO T006` — T005 consumes frozen occurrence contract without changing producer shape; complete `/sdd-sync` during integration before delivery.
 - Post-code review: `APPROVED` — Bin, 2026-11-25.
 
-## Residual risk
+## Rủi ro tồn dư
 
 1. Chưa có test files; atomicity, duplicate race, rollback, adapter mapping và Decimal128 round-trip chưa có behavioral evidence.
 2. Không kết nối Atlas thật trong T005; Replica Set và transaction capability được ghi nhận theo Human confirmation nhưng chưa được runtime-verified.
@@ -67,7 +67,7 @@ Vitest chỉ xác nhận runner có thể chạy; không xác minh adapter, tran
 5. `/sdd-sync` được deferred đến T006 theo dependency/integration sequence; phải hoàn tất trước delivery.
 6. Runtime identity/enforcement không có host-controlled claim; giữ `UNVERIFIED`.
 
-## Required Human decision
+## Quyết định cần con người
 
 Human reviewer cần xác nhận một trong các quyết định sau:
 
@@ -77,7 +77,7 @@ Human reviewer cần xác nhận một trong các quyết định sau:
 
 Khuyến nghị review tập trung vào transaction atomicity boundary, unique occurrence index, Decimal128 representation, secret/connection boundary, việc không kết nối thật/migrate trong T005, và kế hoạch test/sync downstream.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
 - Status: `PENDING HUMAN REVIEW`
 - Scope: Post-code review cho T005 và 4 adapter files trong `src/infra/mongodb/`.
@@ -87,7 +87,7 @@ Khuyến nghị review tập trung vào transaction atomicity boundary, unique o
 - Alternatives considered: Không kết nối Atlas thật; không chạy migration; không thêm in-memory fallback; không đổi shared producer contract; hoãn sync-back đến T006 integration.
 - Required human decision: Human owner quyết định `APPROVED`, `REVISE` hoặc `REJECTED`, đồng thời chấp nhận hoặc yêu cầu remediation cho test gap và sync timing.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
 - Status: `APPROVED`
 - Decision: Phê duyệt post-code review cho T005 (MongoDB/Mongoose adapters & atomic consumption store)

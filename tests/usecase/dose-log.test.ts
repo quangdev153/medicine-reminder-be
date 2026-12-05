@@ -8,8 +8,9 @@ import { DomainError } from '../../src/domain/domain-error.js';
 import type { MedicineRepository } from '../../src/usecase/medicine-repository.js';
 import type { DoseLogInventoryDeduction } from '../../src/usecase/dose-log-inventory-deduction.js';
 import type { DoseLogMedia } from '../../src/usecase/dose-log-media.js';
-import type { DoseLogDocument, DoseLogRepository } from '../../src/usecase/dose-log-repository.js';
+import type { CreateDoseLogInput, DoseLogDocument, DoseLogRepository } from '../../src/usecase/dose-log-repository.js';
 import type { MedicineDoseReader } from '../../src/usecase/medicine-dose-reader.js';
+import type { DoseLogAlarmReader } from '../../src/usecase/dose-log-alarm-reader.js';
 import { CreateDoseLogUseCase, DoseLogCreationError } from '../../src/usecase/create-dose-log.js';
 import { GetDailyDoseSummaryUseCase } from '../../src/usecase/get-daily-dose-summary.js';
 import { ListDoseLogsUseCase } from '../../src/usecase/list-dose-logs.js';
@@ -26,7 +27,7 @@ function harness() {
   const saved = log();
   const logs = {
     findByAlarmOccurrenceId: vi.fn(async () => null as DoseLogDocument | null),
-    create: vi.fn(async () => saved),
+    create: vi.fn(async (input: CreateDoseLogInput) => ({ ...saved, alarmOccurrenceId: input.alarmOccurrenceId })),
     listAll: vi.fn(async () => [saved]),
     listByMedicineId: vi.fn(async () => [saved]),
     summarizeByDate: vi.fn(async () => [{ medicineId: 'med-1', takenCount: 1, totalPillsTaken: 2 }]),
@@ -39,9 +40,12 @@ function harness() {
   const inventory = {
     deduct: vi.fn<DoseLogInventoryDeduction['deduct']>(async () => ({ status: 'applied', pillsDeducted: 2 })),
   };
+  const alarms: DoseLogAlarmReader = {
+    findById: vi.fn(async (alarmId: string) => (alarmId === 'alarm-1' ? { alarmId: 'alarm-1', medicineId: 'med-1' } : null)),
+  };
   const useCase = new CreateDoseLogUseCase(logs, medicines, media, inventory, (error) =>
-    typeof error === 'object' && error !== null && 'code' in error && error.code === 11000);
-  return { saved, logs, medicines, media, inventory, useCase };
+    typeof error === 'object' && error !== null && 'code' in error && error.code === 11000, alarms);
+  return { saved, logs, medicines, media, inventory, alarms, useCase };
 }
 
 const request = {
@@ -133,6 +137,48 @@ describe('CreateDoseLogUseCase', () => {
     expect(h.logs.create).toHaveBeenCalledWith(expect.objectContaining({ pillsTaken: 5 }));
   });
 
+  it('persists the supplied alarm id on the created log', async () => {
+    const h = harness();
+    await h.useCase.execute({ ...request, alarmId: 'alarm-1' });
+    expect(h.logs.create).toHaveBeenCalledWith(expect.objectContaining({ alarmId: 'alarm-1' }));
+  });
+
+  it('stores a null alarm id when the linkage is omitted', async () => {
+    const h = harness();
+    await h.useCase.execute(request);
+    expect(h.logs.create).toHaveBeenCalledWith(expect.objectContaining({ alarmId: null }));
+    expect(h.alarms.findById).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 for an unknown alarm before upload or deduction', async () => {
+    const h = harness();
+    await expect(h.useCase.execute({ ...request, alarmId: 'missing' })).rejects.toMatchObject({
+      status: 404,
+      code: 'ALARM_NOT_FOUND',
+    });
+    expect(h.media.upload).not.toHaveBeenCalled();
+    expect(h.inventory.deduct).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 when the alarm belongs to another medicine', async () => {
+    const h = harness();
+    h.alarms.findById = vi.fn(async () => ({ alarmId: 'alarm-1', medicineId: 'med-2' }));
+    await expect(h.useCase.execute({ ...request, alarmId: 'alarm-1' })).rejects.toMatchObject({
+      status: 409,
+      code: 'ALARM_MEDICINE_MISMATCH',
+    });
+    expect(h.media.upload).not.toHaveBeenCalled();
+    expect(h.inventory.deduct).not.toHaveBeenCalled();
+  });
+
+  it('replays an existing occurrence before resolving a supplied alarm id', async () => {
+    const h = harness();
+    h.logs.findByAlarmOccurrenceId = vi.fn(async () => h.saved);
+    const duplicate = await h.useCase.execute({ ...request, alarmId: 'missing' });
+    expect(duplicate).toBe(h.saved);
+    expect(h.alarms.findById).not.toHaveBeenCalled();
+  });
+
   it('returns 404 before upload or deduction when medicine does not exist', async () => {
     const h = harness();
     h.medicines.findMedicineWithDose = vi.fn(async () => null);
@@ -190,6 +236,34 @@ describe('CreateDoseLogUseCase', () => {
     h.logs.findByAlarmOccurrenceId = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(h.saved);
     expect(await h.useCase.execute(request)).toBe(h.saved);
     expect(h.media.delete).toHaveBeenCalledWith('new/image');
+  });
+
+  it('generates a unique manual occurrence key when the caller omits alarmOccurrenceId', async () => {
+    const h = harness();
+    const seen: string[] = [];
+    h.logs.create = vi.fn(async (input: CreateDoseLogInput) => {
+      seen.push(input.alarmOccurrenceId);
+      return { ...h.saved, alarmOccurrenceId: input.alarmOccurrenceId };
+    });
+    await h.useCase.execute({ ...request, alarmOccurrenceId: undefined });
+    await h.useCase.execute({ ...request, alarmOccurrenceId: undefined });
+
+    expect(seen[0]).toMatch(/^manual-[0-9a-f-]{36}$/);
+    expect(seen[0]).not.toBe(seen[1]);
+    expect(h.logs.findByAlarmOccurrenceId).toHaveBeenCalledWith(seen[0]);
+    expect(h.logs.findByAlarmOccurrenceId).not.toHaveBeenCalledWith('occ-1');
+  });
+
+  it('treats a blank alarmOccurrenceId as absent and never replays a caller occurrence', async () => {
+    const h = harness();
+    let created: string | undefined;
+    h.logs.create = vi.fn(async (input: CreateDoseLogInput) => {
+      created = input.alarmOccurrenceId;
+      return { ...h.saved, alarmOccurrenceId: input.alarmOccurrenceId };
+    });
+    await h.useCase.execute({ ...request, alarmOccurrenceId: '   ' });
+    expect(created).toMatch(/^manual-/);
+    expect(h.logs.findByAlarmOccurrenceId).not.toHaveBeenCalledWith('   ');
   });
 });
 

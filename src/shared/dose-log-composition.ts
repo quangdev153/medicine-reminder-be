@@ -1,3 +1,4 @@
+import { MongooseMedicineAlarmRepository } from '../infra/mongodb/mongoose-medicine-alarm-repository.js';
 import { CloudinaryDoseLogMedia } from '../infra/cloudinary/cloudinary-dose-log-media.js';
 import { DoseLogInventoryAdapter } from '../infra/dose-log-inventory-adapter.js';
 import { isAlarmOccurrenceDuplicate } from '../infra/mongodb/mongoose-connection.js';
@@ -13,12 +14,14 @@ export function createDoseLogComposition(
   inventory: Pick<MedicineInventoryComposition, 'doseReader' | 'doseDeduction'>,
 ) {
   const repository = new MongooseDoseLogRepository();
+  const alarms = new MongooseMedicineAlarmRepository();
   const createDoseLog = new CreateDoseLogUseCase(
     repository,
     inventory.doseReader,
     new CloudinaryDoseLogMedia(),
     new DoseLogInventoryAdapter(inventory.doseDeduction),
     isAlarmOccurrenceDuplicate,
+    alarms,
   );
   const controller = new DoseLogController({
     createDoseLog,

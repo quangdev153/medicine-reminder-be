@@ -4,7 +4,14 @@ const nonEmpty = z.string().trim().min(1);
 
 export const createDoseLogSchema = z.object({
   medicineId: nonEmpty,
-  alarmOccurrenceId: nonEmpty,
+  alarmOccurrenceId: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    nonEmpty.optional(),
+  ),
+  alarmId: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    nonEmpty.optional(),
+  ),
   takenAt: z.string().datetime({ offset: true }).transform((value) => new Date(value)),
 });
 

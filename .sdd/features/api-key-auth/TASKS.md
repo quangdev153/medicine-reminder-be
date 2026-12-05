@@ -1,7 +1,7 @@
-# Tasks — api-key-auth
+# Nhiệm vụ — api-key-auth
 
-- Version: 0.1.0
-- Status: APPROVED
+- Phiên bản: 0.1.0
+- Trạng thái: APPROVED
 - Feature: `api-key-auth`
 - Context: `.sdd/features/api-key-auth/CONTEXT.md` — `APPROVED`
 - Specification: `.sdd/features/api-key-auth/SPEC.md` v0.1.0 — `APPROVED & LOCKED`
@@ -9,10 +9,10 @@
 - Architecture Profile: `.sdd/architecture-profile.md` v1.0.0 — `APPROVED`
 - Project Ownership: `solo`
 - Agent Execution: `direct`
-- Decision owner: Human project owner — Bin
-- Execution note: Task readiness does not issue an execution grant. Only `/add-execute` may issue a task-bound grant after preflight and Human checkpoint.
+- Người ra quyết định: Human project owner — Bin
+- Lưu ý execution: Việc task sẵn sàng không cấp execution grant. Chỉ `/add-execute` mới có thể cấp grant gắn với task sau preflight và Human checkpoint.
 
-## Task order and dependency graph
+## Thứ tự task và đồ thị phụ thuộc
 
 ```text
 T001 ─┐
@@ -20,180 +20,180 @@ T001 ─┐
 T001 ─┘
 ```
 
-- `T001`: implement isolated API-key comparison and unauthorized response middleware.
-- `T002`: validate runtime configuration and compose middleware before `/api`; add `.env.example`.
-- `T003`: add focused tests for middleware, startup configuration and route coverage; blocked by T001 and T002.
-- `T004`: run approved typecheck, lint and test validation; blocked by T003.
-- `T005`: perform trace/sync decision and persisted post-code security review; blocked by T004.
+- `T001`: triển khai middleware so sánh API-key độc lập và trả unauthorized response.
+- `T002`: validate runtime configuration và compose middleware trước `/api`; thêm `.env.example`.
+- `T003`: thêm test tập trung cho middleware, cấu hình lúc khởi động và route coverage; bị chặn bởi T001 và T002.
+- `T004`: chạy validation typecheck, lint và test đã approve; bị chặn bởi T003.
+- `T005`: thực hiện quyết định trace/sync và post-code security review được persist; bị chặn bởi T004.
 
-- `[x]` T001 — Implement API-key authentication middleware.
-- `[x]` T002 — Integrate fail-fast configuration and route guard.
-- `[x]` T003 — Add authentication and composition tests.
-- `[x]` T004 — Run approved verification commands.
-- `[x]` T005 — Complete trace, sync decision and post-code security review.
+- `[x]` T001 — Triển khai API-key authentication middleware.
+- `[x]` T002 — Tích hợp fail-fast configuration và route guard.
+- `[x]` T003 — Thêm test xác thực và composition.
+- `[x]` T004 — Chạy các lệnh verification đã approve.
+- `[x]` T005 — Hoàn tất trace, quyết định sync và post-code security review.
 
-## Human Execution Checkpoint
+## Điểm kiểm soát thực thi của con người
 
-- **Status:** APPROVED
-- **Reviewer:** Bin
-- **Reviewed at:** 2026-11-26T18:57:26+07:00
-- **Approved tasks:** T001, T002, T003, T004, T005
-- **Approved material scope:** Middleware bảo vệ `/api` bằng `x-api-key` và `crypto.timingSafeEqual`; runtime `API_KEY` fail-fast; `.env.example`; HTTP 401 contract theo ENG-02; bộ test Vitest; validation, trace/sync decision và post-code security review.
-- **Boundary:** Chỉ các file/path và exact commands đã ghi trong từng task; không thêm package, secret, database mutation, deployment hoặc scope ngoài Feature Lock.
+- **Trạng thái:** APPROVED
+- **Người review:** Bin
+- **Thời điểm review:** 2026-11-26T18:57:26+07:00
+- **Task đã approve:** T001, T002, T003, T004, T005
+- **Scope quan trọng đã approve:** Middleware bảo vệ `/api` bằng `x-api-key` và `crypto.timingSafeEqual`; runtime `API_KEY` fail-fast; `.env.example`; HTTP 401 contract theo ENG-02; bộ test Vitest; validation, trace/sync decision và post-code security review.
+- **Ranh giới:** Chỉ các file/path và exact commands đã ghi trong từng task; không thêm package, secret, database mutation, deployment hoặc scope ngoài Feature Lock.
 
-## Task records
+## Bản ghi task
 
-### [x] T001 — Implement API-key authentication middleware
-- Intent reference: Intent Packet WHAT/DoD; `@ears .sdd/features/api-key-auth/SPEC.md#REQ-002`, `#REQ-003`, `#REQ-004`, `#REQ-005`, `#NFR-003`, `#NFR-004`, `#NFR-005`.
-- Input and expected outcome: Existing Express 5/TypeScript dependencies and approved ENG-02 contract; output is middleware that reads exact `x-api-key`, rejects missing/empty/invalid/different-length values with HTTP 401, uses `crypto.timingSafeEqual` only for equal-length buffers, and returns exactly `error_code`, `message`, `request_id`, `timestamp` using server UUID and UTC ISO-8601 timestamp.
-- Layer and file boundary: Create `src/interface/http/api-key-auth-middleware.ts` only; no domain/usecase/infra changes and no logging of key material.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: none`.
-- Estimated effort: 2–3 hours.
-- Sizing signal: within-guideline.
-- Profile binding and exact verification command: TypeScript/Node.js/Express approved in Architecture Profile; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
-- Scope category: permission/security + shared/public API contract.
-- Human checkpoint: required; Human-approved Plan v0.1.0 and security review route; execution still requires a task-bound `/add-execute` grant.
-- Shared contract and sync-back: Produce the new 401 HTTP contract from REQ-005; no existing `.sdd/shared_context.md` frozen contract is mutated. `/sdd-trace` required; `/sdd-sync` decision recorded at delivery.
-- High-risk review route: Human project owner reviews constant-time comparison, exact matching, safe error fields and secret non-disclosure.
-- Post-code review: required; persisted post-code security review after implementation and validation.
-- Execution readiness: single-owned; direct; exclusive boundary `src/interface/http/api-key-auth-middleware.ts`.
+### [x] T001 — Triển khai middleware xác thực API-key
+- Tham chiếu intent: Intent Packet WHAT/DoD; `@ears .sdd/features/api-key-auth/SPEC.md#REQ-002`, `#REQ-003`, `#REQ-004`, `#REQ-005`, `#NFR-003`, `#NFR-004`, `#NFR-005`.
+- Input và kết quả kỳ vọng: Các dependency Express 5/TypeScript hiện có và contract ENG-02 đã approve; output là middleware đọc `x-api-key` chính xác, từ chối giá trị thiếu/rỗng/không hợp lệ/khác độ dài bằng HTTP 401, chỉ dùng `crypto.timingSafeEqual` cho buffer cùng độ dài, và trả đúng `error_code`, `message`, `request_id`, `timestamp` với UUID do server sinh và timestamp UTC ISO-8601.
+- Ranh giới layer và file: Chỉ tạo `src/interface/http/api-key-auth-middleware.ts`; không thay đổi domain/usecase/infra và không log key material.
+- Người sở hữu và phụ thuộc: Human project owner — Bin; `blockedBy: none`.
+- Ước lượng công sức: 2–3 giờ.
+- Tín hiệu sizing: within-guideline.
+- Binding profile và lệnh verification chính xác: TypeScript/Node.js/Express đã approve trong Architecture Profile; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- Loại scope: permission/security + shared/public API contract.
+- Human checkpoint: bắt buộc; Plan v0.1.0 đã được Human approve và lộ trình security review; execution vẫn cần grant `/add-execute` gắn với task.
+- Shared contract và sync-back: Tạo HTTP contract 401 mới từ REQ-005; không frozen contract nào trong `.sdd/shared_context.md` bị thay đổi. `/sdd-trace` bắt buộc; quyết định `/sdd-sync` được ghi nhận khi delivery.
+- Lộ trình review rủi ro cao: Human project owner review constant-time comparison, exact matching, field error an toàn và việc không tiết lộ secret.
+- Post-code review: bắt buộc; post-code security review được persist sau implementation và validation.
+- Mức sẵn sàng execution: single-owned; direct; ranh giới độc quyền `src/interface/http/api-key-auth-middleware.ts`.
 
-### [x] T002 — Integrate fail-fast configuration and route guard
-- Intent reference: Intent Packet WHAT/DoD; `@ears .sdd/features/api-key-auth/SPEC.md#REQ-001`, `#REQ-003`, `#REQ-006`, `#NFR-001`, `#NFR-002`, `#NFR-005`, `#NFR-006`; acceptance criterion 13.
-- Input and expected outcome: T001 middleware and existing `src/shared/app.ts`; output validates non-empty `process.env.API_KEY` before returning the app, mounts middleware before `/api` routes, preserves non-`/api` behavior, and adds a blank `API_KEY=` runtime template.
-- Layer and file boundary: Modify `src/shared/app.ts`; create `.env.example`; do not modify `.env`, route controllers, business usecases, persistence files, package manifests or lockfiles.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T001`.
-- Estimated effort: 1–2 hours.
-- Sizing signal: within-guideline.
-- Profile binding and exact verification command: TypeScript/Node.js/Express/npm approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
-- Scope category: permission/security + runtime configuration + shared/public API contract.
-- Human checkpoint: required; Human-approved Plan and runtime configuration decision; do not add a real secret.
-- Shared contract and sync-back: Integrate the middleware producer at the `/api` composition boundary; no existing frozen contract change. `/sdd-trace` required; `/sdd-sync` is not required unless Human designates the 401 contract as a shared cross-feature contract.
-- High-risk review route: Human project owner reviews fail-fast behavior, mount order, route coverage and `.env.example` secret safety.
-- Post-code review: required; review app composition and runtime configuration with T001.
-- Execution readiness: sequential-handoff; direct; exclusive boundary `src/shared/app.ts` and `.env.example`; handoff from T001.
+### [x] T002 — Tích hợp cấu hình fail-fast và guard route
+- Tham chiếu intent: Intent Packet WHAT/DoD; `@ears .sdd/features/api-key-auth/SPEC.md#REQ-001`, `#REQ-003`, `#REQ-006`, `#NFR-001`, `#NFR-002`, `#NFR-005`, `#NFR-006`; acceptance criterion 13.
+- Input và kết quả kỳ vọng: Middleware của T001 và `src/shared/app.ts` hiện có; output validate `process.env.API_KEY` không rỗng trước khi trả về app, mount middleware trước các route `/api`, giữ nguyên behavior ngoài `/api` và thêm template runtime `API_KEY=` để trống.
+- Ranh giới layer và file: Sửa `src/shared/app.ts`; tạo `.env.example`; không sửa `.env`, route controller, business usecase, file persistence, package manifest hoặc lockfile.
+- Người sở hữu và phụ thuộc: Human project owner — Bin; `blockedBy: T001`.
+- Ước lượng công sức: 1–2 giờ.
+- Tín hiệu sizing: within-guideline.
+- Binding profile và lệnh verification chính xác: TypeScript/Node.js/Express/npm đã approve; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- Loại scope: permission/security + runtime configuration + shared/public API contract.
+- Human checkpoint: bắt buộc; Plan và quyết định runtime configuration đã được Human approve; không thêm secret thật.
+- Shared contract và sync-back: Tích hợp producer middleware tại composition boundary `/api`; không thay đổi frozen contract hiện có. `/sdd-trace` bắt buộc; `/sdd-sync` không bắt buộc trừ khi Human chỉ định contract 401 là shared cross-feature contract.
+- Lộ trình review rủi ro cao: Human project owner review fail-fast behavior, thứ tự mount, route coverage và tính an toàn secret của `.env.example`.
+- Post-code review: bắt buộc; review app composition và runtime configuration cùng T001.
+- Mức sẵn sàng execution: sequential-handoff; direct; ranh giới độc quyền `src/shared/app.ts` và `.env.example`; handoff từ T001.
 
-### [x] T003 — Add authentication and composition tests
-- Intent reference: Intent Packet DoD; `@ears .sdd/features/api-key-auth/SPEC.md#REQ-001` through `#REQ-006`, `#NFR-001` through `#NFR-006`; acceptance criteria 1–13.
-- Input and expected outcome: T001/T002 implementation; output is tests proving missing/empty configuration fails safely, valid configuration initializes, missing/wrong/empty/whitespace/different-length keys return safe 401, equal-length values use timing-safe comparison path, valid keys reach inventory behavior, unknown `/api` paths are gated, and paths outside `/api` are not newly guarded.
-- Layer and file boundary: Create/update only `tests/` test files and test fixtures; no source edits to make tests pass and no live database/external requests.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T001, T002`.
-- Estimated effort: 3–4 hours.
-- Sizing signal: within-guideline.
-- Profile binding and exact verification command: Vitest/Express/TypeScript approved; `npx vitest run --passWithNoTests`, with `npx tsc --noEmit` and `npx eslint .` after test addition.
-- Scope category: none; tests do not mutate production or live business data.
-- Human checkpoint: required; test-only checkpoint under approved Plan; no live DB or real credential may be used. Test values must be synthetic and must not be printed in output.
-- Shared contract and sync-back: Verify the new 401 contract and route boundary; do not mutate `.sdd/shared_context.md`. `/sdd-trace` required; `/sdd-sync` only if tests reveal contract drift, otherwise N/A with evidence.
-- High-risk review route: Human project owner reviews coverage of fail-closed and secret non-disclosure cases.
-- Post-code review: required because tests verify a security/public contract; include test discovery evidence.
-- Execution readiness: single-owned; direct; exclusive boundary `tests/`.
+### [x] T003 — Thêm kiểm thử xác thực và ghép nối
+- Tham chiếu intent: Intent Packet DoD; `@ears .sdd/features/api-key-auth/SPEC.md#REQ-001` đến `#REQ-006`, `#NFR-001` đến `#NFR-006`; acceptance criteria 1–13.
+- Input và kết quả kỳ vọng: Implementation T001/T002; output là test chứng minh cấu hình thiếu/rỗng fail an toàn, cấu hình hợp lệ khởi tạo được, key thiếu/sai/rỗng/có khoảng trắng/khác độ dài trả 401 an toàn, giá trị cùng độ dài đi qua đường so sánh timing-safe, key hợp lệ tới được behavior inventory, path `/api` không tồn tại bị gate và path ngoài `/api` không bị guard mới.
+- Ranh giới layer và file: Chỉ tạo/cập nhật file test và test fixture trong `tests/`; không sửa source để test pass và không dùng live database/external request.
+- Người sở hữu và phụ thuộc: Human project owner — Bin; `blockedBy: T001, T002`.
+- Ước lượng công sức: 3–4 giờ.
+- Tín hiệu sizing: within-guideline.
+- Binding profile và lệnh verification chính xác: Vitest/Express/TypeScript đã approve; `npx vitest run --passWithNoTests`, cùng `npx tsc --noEmit` và `npx eslint .` sau khi thêm test.
+- Loại scope: none; test không mutate production hoặc live business data.
+- Human checkpoint: bắt buộc; checkpoint chỉ cho test trong Plan đã approve; không được dùng live DB hoặc credential thật. Giá trị test phải là dữ liệu tổng hợp và không được in ra output.
+- Shared contract và sync-back: Xác minh contract 401 mới và ranh giới route; không thay đổi `.sdd/shared_context.md`. `/sdd-trace` bắt buộc; `/sdd-sync` chỉ khi test phát hiện contract drift, ngược lại N/A kèm bằng chứng.
+- Lộ trình review rủi ro cao: Human project owner review coverage của các trường hợp fail-closed và không tiết lộ secret.
+- Post-code review: bắt buộc vì test xác minh security/public contract; bao gồm bằng chứng test được phát hiện.
+- Mức sẵn sàng execution: single-owned; direct; ranh giới độc quyền `tests/`.
 
-### [x] T004 — Run approved verification commands
-- Intent reference: Intent Packet DoD; all locked requirements and Plan Consistency Map evidence.
-- Input and expected outcome: T004 source/test changes; output is recorded results for all approved commands, with confirmation that Vitest discovered and ran the new tests rather than relying only on `--passWithNoTests`.
-- Layer and file boundary: No source, test, config or documentation edits; append execution/validation evidence only through the governed task handoff route.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T003`.
-- Estimated effort: 1 hour.
-- Sizing signal: within-guideline.
-- Profile binding and exact verification command: Architecture Profile v1.0.0 approved commands exactly: `npx tsc --noEmit`; `npx eslint .`; `npx vitest run --passWithNoTests`; Build `N/A`.
-- Scope category: none.
-- Human checkpoint: required; approved validation commands do not grant execution authority; task-bound grant and preflight remain required.
-- Shared contract and sync-back: Record verification against REQ/NFR trace; `/sdd-trace` required; `/sdd-sync` decision deferred to T005.
-- High-risk review route: N/A for command execution; escalate any failure or unexpected secret output to Human owner.
-- Post-code review: required after successful validation because source, runtime configuration and public security contract changed.
-- Execution readiness: sequential-handoff; direct; exclusive validation evidence boundary; handoff from T003.
+### [x] T004 — Chạy các lệnh kiểm chứng đã phê duyệt
+- Tham chiếu intent: Intent Packet DoD; toàn bộ requirement đã lock và bằng chứng trong Plan Consistency Map.
+- Input và kết quả kỳ vọng: Thay đổi source/test của T004; output là kết quả được ghi nhận cho mọi lệnh đã approve, cùng xác nhận rằng Vitest đã phát hiện và chạy các test mới thay vì chỉ dựa vào `--passWithNoTests`.
+- Ranh giới layer và file: Không sửa source, test, config hay tài liệu; chỉ bổ sung bằng chứng execution/validation thông qua route handoff task được quản trị.
+- Người sở hữu và phụ thuộc: Human project owner — Bin; `blockedBy: T003`.
+- Ước lượng công sức: 1 giờ.
+- Tín hiệu sizing: within-guideline.
+- Binding profile và lệnh verification chính xác: Đúng các lệnh đã approve của Architecture Profile v1.0.0: `npx tsc --noEmit`; `npx eslint .`; `npx vitest run --passWithNoTests`; Build `N/A`.
+- Loại scope: none.
+- Human checkpoint: bắt buộc; các lệnh validation đã approve không cấp quyền execution; grant gắn với task và preflight vẫn bắt buộc.
+- Shared contract và sync-back: Ghi nhận verification đối chiếu trace REQ/NFR; `/sdd-trace` bắt buộc; quyết định `/sdd-sync` được chuyển sang T005.
+- Lộ trình review rủi ro cao: N/A với việc chạy lệnh; escalate mọi lỗi hoặc output secret bất ngờ cho Human owner.
+- Post-code review: bắt buộc sau khi validation thành công vì source, runtime configuration và public security contract đã thay đổi.
+- Mức sẵn sàng execution: sequential-handoff; direct; ranh giới độc quyền là bằng chứng validation; handoff từ T003.
 
-### [ ] T005 — Complete trace, sync decision and post-code security review
-- Intent reference: Intent Packet DoD; locked Feature Lock, all `REQ-001`–`REQ-006` and `NFR-001`–`NFR-006`.
-- Input and expected outcome: T004 validation evidence and implemented feature; output is persisted trace/review evidence, explicit `/sdd-sync` decision, residual-risk record and Human Final Review readiness for delivery.
-- Layer and file boundary: `.sdd/reviews/post-code-api-key-auth-<delivery-or-timestamp>.md` and governed SDD trace/sync artifacts only; do not alter implementation to conceal findings and do not change frozen inventory contract.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T004`.
-- Estimated effort: 2–3 hours.
-- Sizing signal: within-guideline.
-- Profile binding and exact verification command: Use recorded approved results from `npx tsc --noEmit`, `npx eslint .`, and `npx vitest run --passWithNoTests`; no new command.
-- Scope category: permission/security + runtime configuration + shared/public contract review evidence.
-- Human checkpoint: required; post-code Human security review is mandatory before delivery completion or Git validation `READY`.
-- Shared contract and sync-back: Confirm the new 401 contract producer/consumers and compatibility; record `/sdd-sync` as N/A with reason if it remains feature-local, otherwise update shared contract only with Human authorization. `/sdd-trace` required.
-- High-risk review route: Human project owner reviews changed boundary, REQ/NFR coverage, exact command results, secret handling, residual risk and sync decision.
-- Post-code review: required; this task creates the persisted `.sdd/reviews/post-code-api-key-auth-<delivery-or-timestamp>.md` report.
-- Execution readiness: sequential-handoff; direct; exclusive review/evidence boundary; handoff from T004.
+### [ ] T005 — Hoàn tất truy vết, quyết định đồng bộ và đánh giá bảo mật sau code
+- Tham chiếu intent: Intent Packet DoD; Feature Lock đã lock, toàn bộ `REQ-001`–`REQ-006` và `NFR-001`–`NFR-006`.
+- Input và kết quả kỳ vọng: Bằng chứng validation của T004 và feature đã triển khai; output là bằng chứng trace/review được persist, quyết định `/sdd-sync` tường minh, bản ghi rủi ro tồn dư và mức sẵn sàng Human Final Review cho delivery.
+- Ranh giới layer và file: Chỉ `.sdd/reviews/post-code-api-key-auth-<delivery-or-timestamp>.md` và các artifact trace/sync SDD được quản trị; không sửa implementation để che giấu phát hiện và không thay đổi frozen inventory contract.
+- Người sở hữu và phụ thuộc: Human project owner — Bin; `blockedBy: T004`.
+- Ước lượng công sức: 2–3 giờ.
+- Tín hiệu sizing: within-guideline.
+- Binding profile và lệnh verification chính xác: Dùng kết quả đã approve được ghi nhận từ `npx tsc --noEmit`, `npx eslint .` và `npx vitest run --passWithNoTests`; không có lệnh mới.
+- Loại scope: permission/security + runtime configuration + bằng chứng review shared/public contract.
+- Human checkpoint: bắt buộc; post-code Human security review là bắt buộc trước khi hoàn tất delivery hoặc Git validation `READY`.
+- Shared contract và sync-back: Xác nhận producer/consumer và tính tương thích của contract 401 mới; ghi `/sdd-sync` là N/A kèm lý do nếu contract vẫn cục bộ trong feature, ngược lại chỉ cập nhật shared contract khi có ủy quyền của Human. `/sdd-trace` bắt buộc.
+- Lộ trình review rủi ro cao: Human project owner review ranh giới đã thay đổi, coverage REQ/NFR, kết quả exact command, secret handling, rủi ro tồn dư và quyết định sync.
+- Post-code review: bắt buộc; task này tạo báo cáo `.sdd/reviews/post-code-api-key-auth-<delivery-or-timestamp>.md` được persist.
+- Mức sẵn sàng execution: sequential-handoff; direct; ranh giới độc quyền review/bằng chứng; handoff từ T004.
 
-## Risks and delivery constraints
+## Rủi ro và ràng buộc bàn giao
 
-- No task may print, log, commit or persist a real API key or supplied credential.
-- No task adds a package, database schema, migration, deployment command, health route, account system, key rotation or rate limiting.
-- If tests cannot verify a requirement without changing the locked scope, stop and request Human review rather than weakening the requirement.
-- If a verification command fails, preserve the failure evidence and do not claim delivery readiness.
-- `/add-execute` must issue a fresh task-bound grant; task readiness and Human Final Review do not themselves authorize execution.
+- Không task nào được in, log, commit hoặc persist API key thật hay credential được gửi lên.
+- Không task nào thêm package, database schema, migration, deployment command, health route, account system, key rotation hoặc rate limiting.
+- Nếu test không thể xác minh một requirement mà không thay đổi scope đã lock, dừng lại và yêu cầu Human review thay vì làm yếu requirement.
+- Nếu một lệnh verification thất bại, giữ nguyên bằng chứng lỗi và không tuyên bố delivery sẵn sàng.
+- `/add-execute` phải cấp grant gắn với task mới; việc task sẵn sàng và Human Final Review tự chúng không cấp quyền execution.
 
-## Current Handoff State
+## Trạng thái bàn giao hiện tại
 
-- Last execution: `E-api-key-auth-T005-A1` — direct; T005 COMPLETED.
-- Runtime identity/enforcement: UNVERIFIED — no host-controlled execution claim observed; Markdown grant is cooperative evidence only.
-- T001: COMPLETED — API-key middleware implemented; see approved post-code review.
-- T002: COMPLETED — fail-fast config and `/api` guard integrated; `.env.example` contains no secret.
-- T003: COMPLETED — 24 tests across 4 files passed.
-- T004: COMPLETED — exact approved typecheck, lint, and test commands passed with exit code 0.
-- T005: COMPLETED — trace coverage, `/sdd-sync` N/A decision, approved post-code security review, and exact verification evidence are recorded.
-- Feature delivery: READY for the approved API-key authentication scope; no claim of live deployment or host-level execution enforcement.
+- Execution gần nhất: `E-api-key-auth-T005-A1` — direct; T005 COMPLETED.
+- Runtime identity/enforcement: UNVERIFIED — không quan sát thấy execution claim do host kiểm soát; grant dạng Markdown chỉ là bằng chứng hợp tác.
+- T001: COMPLETED — API-key middleware đã triển khai; xem post-code review đã approve.
+- T002: COMPLETED — fail-fast config và guard `/api` đã tích hợp; `.env.example` không chứa secret.
+- T003: COMPLETED — 24 test trên 4 file đã pass.
+- T004: COMPLETED — các lệnh typecheck, lint và test đã approve chính xác pass với exit code 0.
+- T005: COMPLETED — trace coverage, quyết định `/sdd-sync` N/A, post-code security review đã approve và bằng chứng verification chính xác đã được ghi nhận.
+- Feature delivery: READY cho scope API-key authentication đã approve; không tuyên bố về live deployment hoặc enforcement execution ở cấp host.
 
 ## Execution Record — E-api-key-auth-T005-A1
 
-- Coordinator: `/add-execute --feature=api-key-auth --task=T005` direct in the current session
+- Coordinator: `/add-execute --feature=api-key-auth --task=T005` direct trong phiên hiện tại
 - Project ownership: solo
 - Agent execution: direct
 - Governance resolution: canonical; invocation axis overrides: none
 - Feature: `api-key-auth`
 - Selection/tasks/state: `task=T005`; sequential-handoff; COMPLETED
-- Task execution grants: T005; grant ID `G-api-key-auth-T005-A1`; attempt 1; route=direct; task grant state=RUNNING; consumption state=CONSUMED; consumer reference issued for this session; consumption evidence: matching grant persisted as RUNNING/CONSUMED before Shadow Plan/action
-- Host execution-claim evidence: UNVERIFIED — no host-controlled atomic claim observed
-- Ownership and frozen contracts: `.sdd/reviews/` and governed SDD trace/sync evidence only; no frozen contract mutation; feature-local 401 contract
-- Profile/checkpoint/commands: Architecture Profile v1.0.0 APPROVED; Human checkpoint APPROVED by Bin at 2026-11-26T18:57:26+07:00; exact commands `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`
-- Runtime identity evidence: UNVERIFIED
-- Runtime enforcement evidence: UNVERIFIED — Markdown evidence is cooperative only
-- Worker/host task references: direct; no worker
-- Attempt and retry count: attempt 1; consecutive failures 0; maximum 5
-- Shadow Plan: reconcile locked REQ-001–REQ-006/NFR-001–NFR-006 trace against existing implementation/test evidence; confirm the Human-approved post-code security report and feature-local `/sdd-sync` N/A decision; do not edit source or frozen inventory contract.
-- Results/integration/blocker/sync-back: T005 completed; post-code review APPROVED; exact commands PASS; `/sdd-trace` coverage PASS; `/sdd-sync` N/A because the 401 contract remains feature-local and no frozen shared contract changed; residual blocker none within approved scope.
+- Task execution grants: T005; grant ID `G-api-key-auth-T005-A1`; attempt 1; route=direct; task grant state=RUNNING; consumption state=CONSUMED; consumer reference được cấp cho phiên này; bằng chứng consumption: grant khớp được persist dưới dạng RUNNING/CONSUMED trước Shadow Plan/action
+- Bằng chứng host execution-claim: UNVERIFIED — không quan sát thấy atomic claim do host kiểm soát
+- Ownership và frozen contract: chỉ `.sdd/reviews/` và bằng chứng trace/sync SDD được quản trị; không thay đổi frozen contract; contract 401 cục bộ trong feature
+- Profile/checkpoint/commands: Architecture Profile v1.0.0 APPROVED; Human checkpoint APPROVED bởi Bin lúc 2026-11-26T18:57:26+07:00; exact commands `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`
+- Bằng chứng runtime identity: UNVERIFIED
+- Bằng chứng runtime enforcement: UNVERIFIED — bằng chứng Markdown chỉ mang tính hợp tác
+- Worker/host task references: direct; không có worker
+- Attempt và số lần retry: attempt 1; consecutive failures 0; maximum 5
+- Shadow Plan: đối chiếu trace REQ-001–REQ-006/NFR-001–NFR-006 đã lock với bằng chứng implementation/test hiện có; xác nhận báo cáo post-code security đã được Human approve và quyết định `/sdd-sync` N/A cục bộ trong feature; không sửa source hay frozen inventory contract.
+- Kết quả/tích hợp/blocker/sync-back: T005 hoàn tất; post-code review APPROVED; exact commands PASS; `/sdd-trace` coverage PASS; `/sdd-sync` N/A vì contract 401 vẫn cục bộ trong feature và không frozen shared contract nào bị thay đổi; không còn blocker tồn dư trong scope đã approve.
 
 ## Action Record — T005
 
-- Actor: Agent via `/add-execute --feature=api-key-auth --task=T005` (direct)
-- Approved scope and file boundary: `.sdd/reviews/post-code-api-key-auth-t005.md` and governed SDD trace/sync evidence; no source changes and no frozen contract mutation
-- Profile binding and exact commands: Architecture Profile v1.0.0 APPROVED; recorded exact commands `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`
-- State-change category: permission/security + runtime configuration + shared/public contract review evidence
-- Human checkpoint: `.sdd/features/api-key-auth/TASKS.md` Human Execution Checkpoint APPROVED by Bin at 2026-11-26T18:57:26+07:00
-- Task execution grant: `G-api-key-auth-T005-A1`; route=direct; consumer reference issued for this session; consumption evidence persisted as RUNNING/CONSUMED before Shadow Plan/action
-- Host execution-claim evidence: UNVERIFIED — no host-controlled atomic claim observed
-- Actions and result: Reconciled approved post-code report, verified trace/sync disposition, and recorded T005 completion without source changes
-- Validation route: `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run --passWithNoTests` PASS — 4 test files, 24 tests; audit PASS; trace PASS; sync N/A
-- Post-code review: `.sdd/reviews/post-code-api-key-auth-t005.md` — Human Final Review APPROVED by Bin
-- Residual blocker: none within approved scope; runtime identity/enforcement remains UNVERIFIED
-- Sync-back decision: `/sdd-trace` PASS; `/sdd-sync` N/A — no shared cross-feature contract was created or modified
+- Actor: Agent thông qua `/add-execute --feature=api-key-auth --task=T005` (direct)
+- Scope và ranh giới file đã approve: `.sdd/reviews/post-code-api-key-auth-t005.md` và bằng chứng trace/sync SDD được quản trị; không thay đổi source và không thay đổi frozen contract
+- Binding profile và exact commands: Architecture Profile v1.0.0 APPROVED; exact commands được ghi nhận `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`
+- Loại thay đổi trạng thái: permission/security + runtime configuration + bằng chứng review shared/public contract
+- Human checkpoint: Human Execution Checkpoint trong `.sdd/features/api-key-auth/TASKS.md` APPROVED bởi Bin lúc 2026-11-26T18:57:26+07:00
+- Task execution grant: `G-api-key-auth-T005-A1`; route=direct; consumer reference được cấp cho phiên này; bằng chứng consumption được persist dưới dạng RUNNING/CONSUMED trước Shadow Plan/action
+- Bằng chứng host execution-claim: UNVERIFIED — không quan sát thấy atomic claim do host kiểm soát
+- Hành động và kết quả: Đối chiếu báo cáo post-code đã approve, xác minh trace/sync disposition và ghi nhận hoàn tất T005 mà không thay đổi source
+- Lộ trình validation: `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run --passWithNoTests` PASS — 4 test file, 24 test; audit PASS; trace PASS; sync N/A
+- Post-code review: `.sdd/reviews/post-code-api-key-auth-t005.md` — Human Final Review APPROVED bởi Bin
+- Blocker tồn dư: không có trong scope đã approve; runtime identity/enforcement vẫn UNVERIFIED
+- Quyết định sync-back: `/sdd-trace` PASS; `/sdd-sync` N/A — không shared cross-feature contract nào được tạo hoặc sửa
 
-## Definition of Done
+## Định nghĩa hoàn thành
 
-- [ ] Tasks are atomic, ordered, bounded and verifiable.
-- [ ] Every task identifies owner, dependencies, paths, layer, scope category, checkpoint, exact command, review route and execution readiness.
-- [ ] All locked requirements and Plan acceptance criteria have task coverage.
-- [ ] No task exceeds Feature Lock or Out of Scope.
-- [ ] No secret, live DB mutation or deployment action is planned.
-- [ ] Human Final Review for this TASKS artifact is `PENDING`.
+- [ ] Các task là nguyên tử, có thứ tự, có ranh giới và có thể kiểm chứng.
+- [ ] Mọi task xác định owner, phụ thuộc, path, layer, loại scope, checkpoint, exact command, lộ trình review và mức sẵn sàng execution.
+- [ ] Mọi requirement đã lock và acceptance criteria của Plan đều có task bao phủ.
+- [ ] Không task nào vượt quá Feature Lock hoặc Ngoài phạm vi.
+- [ ] Không có secret, live DB mutation hoặc deployment action nào được dự kiến.
+- [ ] Human Final Review cho artifact TASKS này là `PENDING`.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
-- **Status:** PENDING HUMAN REVIEW
-- **Scope:** `.sdd/features/api-key-auth/TASKS.md` v0.1.0 — task decomposition for the approved Plan.
-- **Recommendation:** Approve the five-task sequence: middleware, app/config integration, tests, approved validation, then trace/sync/post-code security review. Keep T001/T002 sequential due to composition dependency; keep tests isolated to `tests/`; require fresh `/add-execute` grants and Human checkpoint before execution.
-- **Evidence:** Context `APPROVED`; Spec v0.1.0 `APPROVED & LOCKED`; Plan v0.1.0 `APPROVED`; Architecture Profile v1.0.0 with approved Express/TypeScript/Vitest bindings and exact commands; `.gitignore` preserves `.env` exclusion and `.env.example` inclusion.
-- **Risks and assumptions:** Existing test layout is empty, so T003 must establish the approved test file convention without changing source boundaries. The test command permits no-test success, so T004 must confirm discovery. The 401 contract remains feature-local unless Human explicitly authorizes shared-context synchronization.
-- **Alternatives considered:** No parallel source edits to shared `app.ts`; no task for database/infra because Plan requires none; no guessed security scan command; no execution grant embedded in this artifact.
-- **Required human decision:** Human project owner reviews and persists `APPROVED`, `REVISE`, or `REJECTED` with `/sdd-review --feature=api-key-auth --artifact=tasks --status=<...> ...`. After `APPROVED`, the next eligible command is `/add-execute --feature=api-key-auth --all`.
+- **Trạng thái:** PENDING HUMAN REVIEW
+- **Phạm vi:** `.sdd/features/api-key-auth/TASKS.md` v0.1.0 — phân rã task cho Plan đã approve.
+- **Khuyến nghị:** Approve chuỗi năm task: middleware, tích hợp app/config, test, validation đã approve, sau đó trace/sync/post-code security review. Giữ T001/T002 tuần tự do phụ thuộc composition; giữ test tách biệt trong `tests/`; yêu cầu grant `/add-execute` mới và Human checkpoint trước execution.
+- **Bằng chứng:** Context `APPROVED`; Spec v0.1.0 `APPROVED & LOCKED`; Plan v0.1.0 `APPROVED`; Architecture Profile v1.0.0 với các binding Express/TypeScript/Vitest đã approve và exact commands; `.gitignore` giữ việc loại trừ `.env` và bao gồm `.env.example`.
+- **Rủi ro và giả định:** Layout test hiện tại đang trống, nên T003 phải thiết lập convention đặt tên file test đã approve mà không thay đổi ranh giới source. Lệnh test cho phép thành công khi không có test, nên T004 phải xác nhận việc phát hiện test. Contract 401 vẫn cục bộ trong feature trừ khi Human ủy quyền rõ ràng việc đồng bộ shared context.
+- **Phương án đã cân nhắc:** Không sửa source song song trên `app.ts` dùng chung; không có task cho database/infra vì Plan không yêu cầu; không đoán lệnh security scan; không nhúng execution grant vào artifact này.
+- **Quyết định con người bắt buộc:** Human project owner review và persist `APPROVED`, `REVISE` hoặc `REJECTED` bằng `/sdd-review --feature=api-key-auth --artifact=tasks --status=<...> ...`. Sau `APPROVED`, lệnh tiếp theo đủ điều kiện là `/add-execute --feature=api-key-auth --all`.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
-- **Status:** APPROVED
-- **Decision:** Phê duyệt TASKS.md v0.1.0 cho api-key-auth: xác nhận ranh giới 5 task, thứ tự dependency, fail-fast API_KEY, .env.example, các lệnh kiểm tra (tsc, eslint, vitest) và yêu cầu post-code security review.
-- **Reviewer:** Bin
-- **Reviewed at:** 2026-11-26T18:32:10+07:00
+- **Trạng thái:** APPROVED
+- **Quyết định:** Phê duyệt TASKS.md v0.1.0 cho api-key-auth: xác nhận ranh giới 5 task, thứ tự dependency, fail-fast API_KEY, .env.example, các lệnh kiểm tra (tsc, eslint, vitest) và yêu cầu post-code security review.
+- **Người review:** Bin
+- **Thời điểm review:** 2026-11-26T18:32:10+07:00
 - **Follow-up:** /add-execute --feature=api-key-auth --all

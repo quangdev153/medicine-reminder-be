@@ -1,14 +1,14 @@
-# Post-code Security Review — api-key-auth
+# Đánh giá Bảo mật Post-Code — api-key-auth
 
-- Feature: `api-key-auth`
-- Tasks reviewed: `T001`–`T004`
-- Review status: APPROVED — Human reviewer Bin signed this report; Human Final Review is recorded at the end of this file.
-- Execution route: direct; runtime identity/enforcement `UNVERIFIED`
-- Specification: `.sdd/features/api-key-auth/SPEC.md` v0.1.0 (`APPROVED & LOCKED`)
-- Plan: `.sdd/features/api-key-auth/PLAN.md` v0.1.0 (`APPROVED`)
-- Shared contract sync: N/A — the authentication error contract remains feature-local; no frozen contract in `.sdd/shared_context.md` was changed.
+- Tính năng: `api-key-auth`
+- Nhiệm vụ được đánh giá: `T001`–`T004`
+- Trạng thái đánh giá: APPROVED — người đánh giá con người Bin đã ký báo cáo này; Human Final Review được ghi ở cuối file.
+- Đường thực thi: direct; danh tính/thực thi runtime `UNVERIFIED`
+- Đặc tả: `.sdd/features/api-key-auth/SPEC.md` v0.1.0 (`APPROVED & LOCKED`)
+- Kế hoạch: `.sdd/features/api-key-auth/PLAN.md` v0.1.0 (`APPROVED`)
+- Đồng bộ shared contract: N/A — contract lỗi xác thực vẫn cục bộ trong tính năng; không có contract đóng băng nào trong `.sdd/shared_context.md` bị thay đổi.
 
-## Review scope
+## Phạm vi đánh giá
 
 - `src/interface/http/api-key-auth-middleware.ts`
 - `src/shared/app.ts`
@@ -16,71 +16,71 @@
 - `tests/interface/http/api-key-auth-middleware.test.ts`
 - `tests/shared/app.test.ts`
 
-## Implementation and security observations
+## Quan sát về implementation và bảo mật
 
-- The middleware reads the normalized Express `x-api-key` value without trimming or case normalization. Missing and empty values are rejected.
-- It converts configured and supplied values to UTF-8 buffers, rejects unequal byte lengths before comparison, and calls Node.js `timingSafeEqual` only for equal-length buffers.
-- Unauthorized responses use HTTP 401 and exactly `error_code`, `message`, `request_id`, and `timestamp`. The request ID is generated server-side with `randomUUID()` and the timestamp uses `toISOString()` (UTC). The response does not include either credential or comparison detail.
-- `createApp()` rejects missing or empty `API_KEY` before creating the Express application. It mounts the API-key middleware before the `/api` router.
-- `createApp(apiRoutes?)` accepts an optional Express router for isolated composition tests. Production calls without an override continue to use the medicine-inventory composition; the test override avoids opening a real MongoDB connection.
-- `.env.example` contains only the empty `API_KEY=` placeholder. `.gitignore` excludes `.env` and explicitly allows `.env.example`.
+- Middleware đọc giá trị `x-api-key` của Express đã chuẩn hoá mà không trim hay chuẩn hoá chữ hoa/thường. Giá trị bị thiếu và rỗng đều bị từ chối.
+- Nó chuyển các giá trị cấu hình và được cung cấp thành buffer UTF-8, từ chối trước khi so sánh nếu độ dài byte không bằng nhau, và chỉ gọi `timingSafeEqual` của Node.js cho các buffer cùng độ dài.
+- Phản hồi không được phép dùng HTTP 401 với đúng `error_code`, `message`, `request_id` và `timestamp`. Request ID được sinh phía server bằng `randomUUID()` và timestamp dùng `toISOString()` (UTC). Phản hồi không chứa credential hay chi tiết so sánh.
+- `createApp()` từ chối `API_KEY` bị thiếu hoặc rỗng trước khi tạo ứng dụng Express. Nó mount middleware API-key trước router `/api`.
+- `createApp(apiRoutes?)` nhận một Express router tuỳ chọn cho các bài kiểm thử composition cô lập. Trong production, lời gọi không truyền override tiếp tục dùng composition medicine-inventory; override kiểm thử tránh mở kết nối MongoDB thật.
+- `.env.example` chỉ chứa placeholder rỗng `API_KEY=`. `.gitignore` loại trừ `.env` và cho phép `.env.example` một cách rõ ràng.
 
-## Requirement trace and test evidence
+## Truy vết yêu cầu và bằng chứng kiểm thử
 
-| Requirement | Implementation | Evidence | Status |
+| Yêu cầu | Implementation | Bằng chứng | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| REQ-001 / NFR-001 | `src/shared/app.ts` config validation | Missing and empty configuration tests | COVERED |
-| REQ-002 / NFR-005 | Generic error and no credential serialization | Middleware contract tests; no logging/echo path added | COVERED |
-| REQ-003 / NFR-002 | Auth mount precedes `/api` router | Unauthorized unknown API path is gated; injected valid-key route passes guard | COVERED |
-| REQ-004 / NFR-003 | UTF-8 byte-length check and `timingSafeEqual` | Exact match, wrong/missing/empty, whitespace and unequal UTF-8 byte-length tests | COVERED |
-| REQ-005 / NFR-004 | Four-field HTTP 401 response | Exact key-set, UUID-shaped ID, ISO-8601 UTC timestamp and generic content assertions | COVERED |
-| REQ-006 / NFR-006 | Auth scoped to `/api`; default inventory composition unchanged | Outside-prefix 404 and authenticated route probe; no DB connection in probe | COVERED |
-| AC-13 | `.env.example` placeholder | Manual content check and `.gitignore` review | COVERED |
+| REQ-001 / NFR-001 | Xác thực cấu hình trong `src/shared/app.ts` | Kiểm thử cấu hình thiếu và rỗng | COVERED |
+| REQ-002 / NFR-005 | Lỗi chung và không tuần tự hoá credential | Kiểm thử contract middleware; không thêm đường logging/echo | COVERED |
+| REQ-003 / NFR-002 | Mount xác thực trước router `/api` | Đường API chưa biết chưa xác thực bị chặn; đường với key hợp lệ được inject đi qua guard | COVERED |
+| REQ-004 / NFR-003 | Kiểm tra độ dài byte UTF-8 và `timingSafeEqual` | Kiểm thử khớp chính xác, sai/thiếu/rỗng, khoảng trắng và độ dài byte UTF-8 không bằng nhau | COVERED |
+| REQ-005 / NFR-004 | Phản hồi HTTP 401 với bốn trường | Khẳng định key-set chính xác, ID dạng UUID, timestamp ISO-8601 UTC và nội dung chung | COVERED |
+| REQ-006 / NFR-006 | Xác thực giới hạn ở `/api`; composition inventory mặc định không đổi | 404 ngoài tiền tố và probe đường đã xác thực; không có kết nối DB trong probe | COVERED |
+| AC-13 | Placeholder trong `.env.example` | Kiểm tra nội dung thủ công và xem lại `.gitignore` | COVERED |
 
-- The exact approved test command `npx vitest run --passWithNoTests` exited 0; Vitest discovered and ran 4 test files and all 24 tests passed.
+- Lệnh kiểm thử chính xác đã duyệt `npx vitest run --passWithNoTests` thoát với mã 0; Vitest phát hiện và chạy 4 file kiểm thử, cả 24 kiểm thử đều pass.
 
-## Approved verification results
+## Kết quả xác thực đã duyệt
 
-| Exact command | Result |
+| Lệnh chính xác | Kết quả |
 | :--- | :--- |
-| `npx tsc --noEmit` | PASS — exit code 0 |
-| `npx eslint .` | PASS — exit code 0 |
-| `npx vitest run --passWithNoTests` | PASS — exit code 0; 4 test files, 24 tests passed |
+| `npx tsc --noEmit` | PASS — mã thoát 0 |
+| `npx eslint .` | PASS — mã thoát 0 |
+| `npx vitest run --passWithNoTests` | PASS — mã thoát 0; 4 file kiểm thử, 24 kiểm thử pass |
 
-## Delivery Evidence
+## Bằng chứng bàn giao
 
-- Lint Status: PASS (`npx eslint .` exited with code 0)
-- Typecheck Status: PASS (`npx tsc --noEmit` exited with code 0)
-- Test Status: PASS (`npx vitest run --passWithNoTests` exited with code 0; 4 test files, 24 tests passed)
-- Audit Status: PASS (security audit verified constant-time `x-api-key` comparison via `crypto.timingSafeEqual`, fail-fast when `API_KEY` is missing/empty, safe 401 JSON response per ENG-02, and zero secrets committed or placed in `.env.example`)
-- Trace Status: PASS (all functional requirements REQ-001 through REQ-006, NFRs, and acceptance criteria traced to implementation and verified by 24/24 passing Vitest tests)
-- Sync Status: N/A (no shared cross-feature contract created or modified; existing `medicine-inventory` contract remains unchanged)
+- Trạng thái Lint: PASS (`npx eslint .` thoát với mã 0)
+- Trạng thái Typecheck: PASS (`npx tsc --noEmit` thoát với mã 0)
+- Trạng thái Kiểm thử: PASS (`npx vitest run --passWithNoTests` thoát với mã 0; 4 file kiểm thử, 24 kiểm thử pass)
+- Trạng thái Audit: PASS (audit bảo mật xác minh so sánh `x-api-key` thời gian hằng qua `crypto.timingSafeEqual`, fail-fast khi `API_KEY` thiếu/rỗng, phản hồi JSON 401 an toàn theo ENG-02, và không có secret nào được commit hay đặt trong `.env.example`)
+- Trạng thái Trace: PASS (mọi yêu cầu chức năng REQ-001 đến REQ-006, các NFR và tiêu chí chấp nhận được truy vết tới implementation và được xác minh bằng 24/24 kiểm thử Vitest pass)
+- Trạng thái Sync: N/A (không tạo hay sửa contract liên tính năng dùng chung; contract `medicine-inventory` hiện có giữ nguyên)
 
-## Residual risks and limits
+## Rủi ro và giới hạn còn lại
 
-1. Authentication is a single shared static API key; identity, rotation, revocation, throttling, and key lifecycle remain out of scope per the locked Spec.
-2. The test suite verifies that an injected protected route is reached with a valid key; it does not exercise MongoDB persistence or inventory business behavior. Those behaviors are unchanged and were not the objective of this auth review.
-3. Runtime identity/enforcement has no host-controlled evidence and remains `UNVERIFIED`.
-4. No external security scanner or live deployment test was run; neither was an approved task command or part of the requested scope.
+1. Xác thực dùng một API key tĩnh dùng chung duy nhất; danh tính, xoay vòng, thu hồi, giới hạn tốc độ và vòng đời key vẫn nằm ngoài phạm vi theo Spec đã khoá.
+2. Bộ kiểm thử xác minh một đường được bảo vệ được inject có thể truy cập với key hợp lệ; nó không thực thi persistence MongoDB hay hành vi nghiệp vụ inventory. Các hành vi đó không đổi và không phải mục tiêu của review xác thực này.
+3. Danh tính/thực thi runtime không có bằng chứng từ host và vẫn là `UNVERIFIED`.
+4. Không chạy scanner bảo mật bên ngoài hay kiểm thử deploy thật; cả hai đều không phải lệnh nhiệm vụ đã duyệt hay một phần của phạm vi được yêu cầu.
 
-## Human decision required
+## Cần quyết định của con người
 
-- Human review status: APPROVED — Human reviewer Bin signed the report as recorded in the `Human Final Review` block below. T005 completion remains subject to the governed `/add-execute` execution record and task evidence.
+- Trạng thái review của con người: APPROVED — người đánh giá con người Bin đã ký báo cáo như được ghi trong khối `Human Final Review` bên dưới. Việc hoàn tất T005 vẫn phụ thuộc vào Execution Record `/add-execute` được quản trị và bằng chứng nhiệm vụ.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
-- Status: APPROVED — Human reviewer Bin signed this report; see the unchanged `Human Final Review` block below.
-- Scope: `.sdd/reviews/post-code-api-key-auth-t005.md` — post-code review for api-key-auth T001–T005.
-- Recommendation: T005's trace, sync disposition, verification evidence, and post-code security review are documented. The report is Human-approved; `/add-execute` must still persist its Execution Record, task grant/consumption evidence, and Action Record before T005 or feature delivery is marked complete.
-- Evidence: Middleware uses `crypto.timingSafeEqual`; missing/empty `API_KEY` fails fast; 401 follows ENG-02; `.env.example` has no secret. Exact approved commands `npx tsc --noEmit`, `npx eslint .`, and `npx vitest run --passWithNoTests` all exited 0; Vitest ran 4 files / 24 tests.
-- Risks and assumptions: Single shared static API key; identity, rotation, revocation, throttling, and key lifecycle remain out of scope. Injected-router tests do not exercise MongoDB persistence or inventory business behavior. Runtime identity/enforcement remains `UNVERIFIED`.
-- Alternatives considered: No session/JWT or per-controller authentication; retain the approved application-boundary middleware.
-- Required human decision: None for approval of this review; execution completion still requires `/add-execute --feature=api-key-auth --task=T005` to pass preflight and persist its execution evidence.
+- Trạng thái: APPROVED — người đánh giá con người Bin đã ký báo cáo này; xem khối `Human Final Review` không đổi bên dưới.
+- Phạm vi: `.sdd/reviews/post-code-api-key-auth-t005.md` — post-code review cho api-key-auth T001–T005.
+- Khuyến nghị: Trace, phân xử sync, bằng chứng xác thực và post-code review bảo mật của T005 đã được ghi nhận. Báo cáo đã được con người phê duyệt; `/add-execute` vẫn phải lưu Execution Record, bằng chứng task grant/tiêu thụ và Action Record trước khi T005 hay việc bàn giao tính năng được đánh dấu hoàn tất.
+- Bằng chứng: Middleware dùng `crypto.timingSafeEqual`; `API_KEY` thiếu/rỗng fail-fast; 401 tuân theo ENG-02; `.env.example` không có secret. Các lệnh chính xác đã duyệt `npx tsc --noEmit`, `npx eslint .` và `npx vitest run --passWithNoTests` đều thoát 0; Vitest chạy 4 file / 24 kiểm thử.
+- Rủi ro và giả định: Một API key tĩnh dùng chung duy nhất; danh tính, xoay vòng, thu hồi, giới hạn tốc độ và vòng đời key vẫn nằm ngoài phạm vi. Các kiểm thử với router được inject không thực thi persistence MongoDB hay hành vi nghiệp vụ inventory. Danh tính/thực thi runtime vẫn là `UNVERIFIED`.
+- Phương án thay thế đã cân nhắc: Không dùng session/JWT hay xác thực theo controller; giữ middleware ở ranh giới ứng dụng đã duyệt.
+- Quyết định con người cần đưa ra: Không cần cho việc phê duyệt review này; việc hoàn tất thực thi vẫn yêu cầu `/add-execute --feature=api-key-auth --task=T005` pass preflight và lưu bằng chứng thực thi.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
-- Status: APPROVED
-- Decision: Phê duyệt post-code security review T005 và hoàn tất feature api-key-auth (T001–T005)
-- Reviewer: Bin
-- Reviewed at: 2026-11-26T22:36:00+07:00
-- Follow-up: Đánh dấu T005 thành [x] trong .sdd/features/api-key-auth/TASKS.md và cập nhật trạng thái api-key-auth sang READY trong .sdd/README.md
+- Trạng thái: APPROVED
+- Quyết định: Phê duyệt post-code security review T005 và hoàn tất feature api-key-auth (T001–T005)
+- Người đánh giá: Bin
+- Thời điểm đánh giá: 2026-11-26T22:36:00+07:00
+- Theo dõi tiếp: Đánh dấu T005 thành [x] trong .sdd/features/api-key-auth/TASKS.md và cập nhật trạng thái api-key-auth sang READY trong .sdd/README.md

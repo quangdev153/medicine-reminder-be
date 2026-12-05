@@ -1,15 +1,15 @@
 # Kế hoạch — medicine-inventory
 
-- Version: 1.0.0
-- Status: DRAFT
+- Phiên bản: 1.0.0
+- Trạng thái: DRAFT
 - Feature: `medicine-inventory`
-- Specification: `.sdd/features/medicine-inventory/SPEC.md` v1.0.0 — `DRAFT`
-- Context: `.sdd/features/medicine-inventory/CONTEXT.md` — extension `DRAFT`
+- Đặc tả: `.sdd/features/medicine-inventory/SPEC.md` v1.0.0 — `DRAFT`
+- Ngữ cảnh: `.sdd/features/medicine-inventory/CONTEXT.md` — extension `DRAFT`
 - Architecture Profile: `.sdd/architecture-profile.md` v1.1.0 — extension `PENDING HUMAN REVIEW`
-- Methodology Depth: FORMAL
-- Risk posture: elevated
-- Decision owner: Human project owner — Bin
-- Review route: Human review bắt buộc cho persistence/business-data mutation, cross-feature contract idempotent, lifecycle và boundary nội bộ không đăng nhập trước khi thực thi.
+- Độ sâu phương pháp: FORMAL
+- Mức rủi ro: cao
+- Chủ sở hữu quyết định: Chủ dự án (Human) — Bin
+- Tuyến review: Human review bắt buộc cho persistence/business-data mutation, cross-feature contract idempotent, lifecycle và boundary nội bộ không đăng nhập trước khi thực thi.
 
 ## 1. Phương án kiến trúc
 
@@ -23,43 +23,43 @@ Thiết kế giữ alarm scheduler bên ngoài feature này. Inventory usecase t
 
 ## 2. Tham chiếu Architecture Profile và binding đã duyệt
 
-Baseline profile approvals apply to original T001–T009 only. New `@google/genai` integration and `npx vitest run` exact command remain pending Human profile review.
+Các phê duyệt profile baseline chỉ áp dụng cho T001–T009 gốc. Tích hợp `@google/genai` mới và exact command `npx vitest run` vẫn đang chờ Human review profile.
 - Runtime: Node.js v22.21.1 — `APPROVED`.
 - Ngôn ngữ: TypeScript — `APPROVED`.
 - Package manager/quyền ưu tiên version: npm và `package-lock.json` — `APPROVED`.
 - Transport: Express — `APPROVED`.
 - Persistence: MongoDB Atlas với Mongoose — `APPROVED`.
 - Validation: Zod — `APPROVED`.
-- Test: Vitest framework — `APPROVED`; extension exact command `npx vitest run` remains pending profile review.
+- Test: framework Vitest — `APPROVED`; exact command mở rộng `npx vitest run` vẫn chờ review profile.
 - Lint: ESLint — `APPROVED`.
 - Lệnh typecheck: `npx tsc --noEmit` — `APPROVED`, exit code 0 do Human báo cáo.
 - Lệnh lint: `npx eslint .` — `APPROVED`, exit code 0 do Human báo cáo.
-- Lệnh test baseline: `npx vitest run --passWithNoTests` — `APPROVED`, exit code 0 do Human báo cáo; extension verification hiện dùng `npx vitest run` và cần Architecture Profile extension review.
+- Lệnh test baseline: `npx vitest run --passWithNoTests` — `APPROVED`, exit code 0 do Human báo cáo; verification cho extension hiện dùng `npx vitest run` và cần Architecture Profile extension review.
 - Build: `N/A` trong scope hiện tại chưa triển khai.
 Plan không được thêm build command, alarm scheduler, authentication, public access control, expiry tracking, hard delete, audit phức tạp hoặc unit conversion.
 
-## 3. Mapping REQ-to-Component
+## 3. Ánh xạ REQ sang Component
 
-| Requirement | Component | Layer/path | Luồng và ownership |
+| Yêu cầu | Component | Layer/path | Luồng và ownership |
 | :--- | :--- | :--- | :--- |
-| REQ-001 | CreateMedicineUseCase, Medicine aggregate, create schema | domain/usecase/interface | Validate name-or-photo input, create active medicine, persist through port |
-| REQ-002 | MedicineInputSchema, quantity/dose value rules | interface/domain | Reject invalid values with 400 mapping and no mutation |
-| REQ-003 | ListActiveMedicinesUseCase, zero-warning presenter | usecase/interface | Read active records, expose zero warning |
-| REQ-004 | AddStockUseCase, quantity invariant | domain/usecase/infra | Validate compatible positive quantity, add cumulatively, persist |
-| REQ-005 | UpdateMedicineUseCase | usecase/domain/interface | Update active metadata with domain validation |
-| REQ-006 | ConfirmTakenUseCase, AlarmOccurrencePort | usecase/domain/infra | Validate occurrence, atomically consume occurrence and deduct dose |
-| REQ-007 | AlarmOccurrenceConsumptionPort | usecase/infra | Ensure duplicate occurrence succeeds without second deduction |
-| REQ-008 | Medicine quantity policy, zero-warning presenter | domain/usecase/interface | Clamp deduction at zero and expose red warning |
-| REQ-009 | MoveMedicineToTrashUseCase | usecase/domain/infra | Explicit active-to-trash transition |
-| REQ-010 | ListTrash/RestoreUseCase | usecase/domain/interface | View and restore; reject edits while trash |
-| REQ-011 | Shared inventory repository boundary | infra/interface | One global instance collection; no user/device partition |
-| NFR-001 | Medicine quantity invariant | domain/persistence | Enforce non-negative quantity at domain and persistence boundary |
-| NFR-002 | Alarm occurrence consumption | usecase/infra | Atomic check-and-apply or equivalent persistence-safe operation |
-| NFR-003 | Unit compatibility policy | domain | Reject incompatible unit arithmetic; no implicit conversion |
-| NFR-004 | Safe error mapper | interface/shared | Return sanitized 400 responses without sensitive details |
-| NFR-005 | Internal boundary | interface/infra/config | Existing static API-key gate; no user/device partition; public exposure deferred |
-| NFR-006 | Deferred performance/concurrency thresholds | plan boundary | Preserve idempotency, do not invent thresholds |
-| NFR-007 | Audit boundary | plan boundary | No complex audit implementation in this scope |
+| REQ-001 | CreateMedicineUseCase, Medicine aggregate, create schema | domain/usecase/interface | Kiểm tra hợp lệ input name-or-photo, tạo medicine active, persist qua port |
+| REQ-002 | MedicineInputSchema, quantity/dose value rules | interface/domain | Từ chối giá trị không hợp lệ với ánh xạ 400 và không mutate |
+| REQ-003 | ListActiveMedicinesUseCase, zero-warning presenter | usecase/interface | Đọc các bản ghi active, phơi bày cảnh báo zero |
+| REQ-004 | AddStockUseCase, quantity invariant | domain/usecase/infra | Kiểm tra quantity dương tương thích, cộng dồn, persist |
+| REQ-005 | UpdateMedicineUseCase | usecase/domain/interface | Cập nhật metadata active với domain validation |
+| REQ-006 | ConfirmTakenUseCase, AlarmOccurrencePort | usecase/domain/infra | Kiểm tra occurrence, tiêu thụ occurrence và trừ dose một cách atomic |
+| REQ-007 | AlarmOccurrenceConsumptionPort | usecase/infra | Bảo đảm occurrence trùng lặp thành công mà không trừ lần hai |
+| REQ-008 | Medicine quantity policy, zero-warning presenter | domain/usecase/interface | Clamp phép trừ tại zero và phơi bày cảnh báo đỏ |
+| REQ-009 | MoveMedicineToTrashUseCase | usecase/domain/infra | Chuyển trạng thái explicit từ active sang trash |
+| REQ-010 | ListTrash/RestoreUseCase | usecase/domain/interface | Xem và khôi phục; từ chối chỉnh sửa khi đang ở trash |
+| REQ-011 | Shared inventory repository boundary | infra/interface | Một collection instance toàn cục duy nhất; không phân vùng theo user/device |
+| NFR-001 | Medicine quantity invariant | domain/persistence | Ép quantity không âm tại domain và persistence boundary |
+| NFR-002 | Alarm occurrence consumption | usecase/infra | Check-and-apply atomic hoặc thao tác persistence-safe tương đương |
+| NFR-003 | Unit compatibility policy | domain | Từ chối phép tính giữa các unit không tương thích; không quy đổi ngầm |
+| NFR-004 | Safe error mapper | interface/shared | Trả response 400 đã sanitize, không chứa chi tiết nhạy cảm |
+| NFR-005 | Internal boundary | interface/infra/config | Static API-key gate hiện có; không phân vùng theo user/device; phơi bày công khai được hoãn lại |
+| NFR-006 | Deferred performance/concurrency thresholds | plan boundary | Giữ idempotency, không tự đặt ra threshold |
+| NFR-007 | Audit boundary | plan boundary | Không triển khai audit phức tạp trong scope này |
 
 ## 4. Component và ownership file
 
@@ -72,18 +72,18 @@ Plan không được thêm build command, alarm scheduler, authentication, publi
 
 ### Usecase
 
-- `src/usecase/create-medicine.ts`: tạo medicine active; initial quantity zero hợp lệ, dose phải dương; optional photo upload to medicine folder and best-effort cleanup.
+- `src/usecase/create-medicine.ts`: tạo medicine active; initial quantity zero hợp lệ, dose phải dương; upload ảnh tùy chọn vào medicine folder và cleanup best-effort.
 - `src/usecase/list-active-medicines.ts`: trả medicine active và zero-warning state.
 - `src/usecase/add-medicine-stock.ts`: cộng dồn quantity tương thích và strictly positive.
 - `src/usecase/update-medicine.ts`: chỉ cập nhật metadata medicine active.
-- `src/usecase/confirm-medicine-taken.ts`: consume alarm occurrence và trừ đúng một lần.
+- `src/usecase/confirm-medicine-taken.ts`: tiêu thụ alarm occurrence và trừ đúng một lần.
 - `src/usecase/list-trash-medicines.ts`: đọc bản ghi trong thùng rác.
 - `src/usecase/restore-medicine.ts`: khôi phục field đã giữ lại và cho phép trùng tên.
 - `src/usecase/move-medicine-to-trash.ts`: chuyển active sang trash theo thao tác explicit.
 - `src/usecase/medicine-repository.ts`: persistence port cho medicine.
 - `src/usecase/alarm-occurrence-consumption.ts`: port/contract cho consume occurrence idempotent.
 
-### Interface
+### Giao diện
 
 - `src/interface/http/medicine-routes.ts`: ghép Express route cho inventory, optional/required photo upload và extract-name endpoint; API-key guard được mount trước route ở app composition.
 - `src/interface/http/medicine-controller.ts`: ánh xạ request DTO vào usecase; không truy cập database trực tiếp.
@@ -91,205 +91,205 @@ Plan không được thêm build command, alarm scheduler, authentication, publi
 - `src/interface/http/error-mapper.ts`: ánh xạ domain/application error thành response 400 đã sanitize.
 - `src/interface/http/medicine-presenter.ts`: trả record active/trash và zero-warning state.
 
-### Infrastructure
+### Hạ tầng
 
 - `src/infra/mongodb/mongoose-connection.ts`: boundary kết nối MongoDB Atlas; URI được đọc từ `process.env.MONGODB_URI`, không ghi credential trong source và không kết nối thật trong T005.
 - `src/infra/mongodb/medicine-model.ts`: Mongoose persistence model sau task implementation đã được duyệt.
-- `src/infra/mongodb/mongoose-medicine-repository.ts`: medicine repository adapter, nullable legacy photo mapping and internal ID preservation.
-- `src/infra/ai/gemini-medicine-name-extractor.ts`: external AI adapter; no domain dependency, safe null fallback.
+- `src/infra/mongodb/mongoose-medicine-repository.ts`: medicine repository adapter, ánh xạ photo nullable cho dữ liệu legacy và bảo toàn internal ID.
+- `src/infra/ai/gemini-medicine-name-extractor.ts`: external AI adapter; không phụ thuộc domain, fallback null an toàn.
 - `src/infra/mongodb/alarm-occurrence-consumption-store.ts`: persistence adapter cho idempotency occurrence.
 
-### Shared
+### Dùng chung
 
 - `src/shared/index.ts`: giữ entry point shared hiện có.
 - `src/shared/application-error.ts`: primitive error an toàn dùng chung nếu cần ở boundary interface/usecase.
-- `src/interface/http/image-upload.ts`: shared bounded image middleware with `requireImage`/`optionalImage`; dose-log wrapper preserves the original route boundary.
+- `src/interface/http/image-upload.ts`: shared bounded image middleware với `requireImage`/`optionalImage`; wrapper dose-log giữ nguyên boundary route gốc.
 Các path trên là ownership target của Plan, chưa phải file được tạo trong bước lập kế hoạch.
 
-## 5. Data Flow
+## 5. Luồng dữ liệu
 
-### Create medicine — REQ-001, REQ-002, REQ-003, REQ-012–014
+### Tạo medicine — REQ-001, REQ-002, REQ-003, REQ-012–014
 
-1. Client may send legacy JSON name-only or multipart fields with optional name and photo.
-2. API-key guard runs before route Multer; Zod handles numeric input and requires name or validated photo.
-3. With photo, media port uploads to medicine folder before repository save; save failure attempts best-effort cleanup.
-4. Medicine aggregate requires trimmed name or photoUrl; old DB records with absent photo fields map null.
-5. Presenter emits nullable name/photoUrl and never public ID. No live migration is part of this Plan.
-State-change category: persistence schema/business-data mutation. Human checkpoint required before implementation execution and before any live data/schema mutation.
+1. Client có thể gửi JSON name-only legacy hoặc multipart với name tùy chọn và photo.
+2. API-key guard chạy trước route Multer; Zod xử lý input số và yêu cầu name hoặc photo đã kiểm tra hợp lệ.
+3. Khi có photo, media port upload vào medicine folder trước khi repository save; nếu save thất bại thì cố gắng cleanup best-effort.
+4. Medicine aggregate yêu cầu name đã trim hoặc photoUrl; các bản ghi DB cũ thiếu field photo được ánh xạ thành null.
+5. Presenter trả name/photoUrl nullable và không bao giờ trả public ID. Không có live migration trong Plan này.
+Loại thay đổi trạng thái: persistence schema/business-data mutation. Cần Human checkpoint trước khi thực thi implementation và trước mọi thao tác mutate dữ liệu/schema trên môi trường thật.
 
-### Add stock — REQ-004
+### Bổ sung tồn — REQ-004
 
-1. Client sends medicine reference and added quantity.
-2. Zod and domain quantity policy reject zero, negative, malformed or incompatible values.
-3. AddStockUseCase loads active medicine through the repository port.
-4. Domain adds the positive quantity without replacing current quantity.
-5. Repository persists the new quantity and presenter returns the result.
-State-change category: business-data mutation. No mutation occurs on validation failure.
+1. Client gửi tham chiếu medicine và quantity cần thêm.
+2. Zod và domain quantity policy từ chối giá trị zero, âm, sai định dạng hoặc không tương thích.
+3. AddStockUseCase tải medicine active qua repository port.
+4. Domain cộng quantity dương mà không thay thế quantity hiện tại.
+5. Repository persist quantity mới và presenter trả kết quả.
+Loại thay đổi trạng thái: business-data mutation. Không có mutation khi validation thất bại.
 
-### Update metadata — REQ-005
+### Cập nhật metadata — REQ-005
 
-1. Client sends active medicine reference and allowed metadata changes.
-2. Interface validates shape; usecase verifies active state and domain constraints.
-3. Domain updates name/unit/dose while preserving quantity unless an explicitly supported update contract says otherwise.
-4. Repository persists and presenter returns the active record.
-State-change category: business-data mutation. Editing trash is rejected before persistence.
+1. Client gửi tham chiếu medicine active và các thay đổi metadata được phép.
+2. Interface kiểm tra hợp lệ shape; usecase xác minh trạng thái active và các ràng buộc domain.
+3. Domain cập nhật name/unit/dose trong khi giữ nguyên quantity, trừ khi một contract cập nhật được hỗ trợ tường minh quy định khác.
+4. Repository persist và presenter trả bản ghi active.
+Loại thay đổi trạng thái: business-data mutation. Chỉnh sửa medicine trong trash bị từ chối trước khi persist.
 
-### Confirm taken — REQ-006, REQ-007, REQ-008, NFR-002
+### Xác nhận đã uống — REQ-006, REQ-007, REQ-008, NFR-002
 
-1. Alarm feature sends medicine reference and `alarm-occurrence-id` to the inventory transport/usecase boundary.
-2. Interface validates the occurrence identifier and request shape.
-3. ConfirmTakenUseCase verifies the medicine exists and is active.
-4. The occurrence consumption port atomically checks whether the identifier was already consumed and coordinates one deduction only.
-5. On first valid occurrence, domain computes `max(0, quantity - dose)`; on duplicate, the usecase returns success without a second deduction.
-6. When quantity reaches zero, presenter exposes the red warning.
-State-change category: persistence schema/business-data mutation plus shared/public contract with the alarm feature. Human checkpoint and post-code review are required. Atomicity uses a Mongoose `ClientSession` transaction and a unique index on `alarmOccurrenceId` in the consumption store; T005 does not connect to a live database or run migrations.
+1. Alarm feature gửi tham chiếu medicine và `alarm-occurrence-id` đến boundary transport/usecase của inventory.
+2. Interface kiểm tra hợp lệ định danh occurrence và shape của request.
+3. ConfirmTakenUseCase xác minh medicine tồn tại và đang active.
+4. Occurrence consumption port kiểm tra atomic xem định danh đã được tiêu thụ chưa và chỉ điều phối một lần trừ.
+5. Với occurrence hợp lệ đầu tiên, domain tính `max(0, quantity - dose)`; với bản trùng lặp, usecase trả thành công mà không trừ lần hai.
+6. Khi quantity về zero, presenter phơi bày cảnh báo đỏ.
+Loại thay đổi trạng thái: persistence schema/business-data mutation cộng shared/public contract với alarm feature. Bắt buộc có Human checkpoint và post-code review. Tính atomic dùng transaction Mongoose `ClientSession` và unique index trên `alarmOccurrenceId` trong consumption store; T005 không kết nối database thật và không chạy migration.
 
-### Trash and restore — REQ-009, REQ-010
+### Trash và khôi phục — REQ-009, REQ-010
 
-1. Client requests explicit Xóa/Ngưng uống or restore.
-2. Usecase verifies current state and applies active-to-trash or trash-to-active transition.
-3. Trash list returns read-only records; edit requests against trash are rejected.
-4. Restore retains record fields and allows duplicate names.
-5. Repository persists state and presenter returns the resulting list/record.
-State-change category: business-data mutation and persistence lifecycle change. Human checkpoint is required; no hard delete is planned.
+1. Client yêu cầu explicit Xóa/Ngưng uống hoặc khôi phục.
+2. Usecase xác minh trạng thái hiện tại và áp dụng transition active-to-trash hoặc trash-to-active.
+3. Danh sách trash trả các bản ghi chỉ đọc; yêu cầu chỉnh sửa nhắm vào trash bị từ chối.
+4. Khôi phục giữ nguyên field của bản ghi và cho phép trùng tên.
+5. Repository persist trạng thái và presenter trả danh sách/bản ghi kết quả.
+Loại thay đổi trạng thái: business-data mutation và thay đổi persistence lifecycle. Cần Human checkpoint; không có kế hoạch hard delete.
 
-## 6. Shared-contract Impact
+## 6. Tác động shared-contract
 
 ### Contract: alarm-occurrence-confirmation-v1
 
-- Version: 1.0.0
-- Status: FROZEN
-- Producer: Alarm feature
-- Consumers: `ConfirmTakenUseCase` and inventory transport boundary
-- Owner: Human project owner — Bin, with alarm feature owner responsible for producer semantics
-- Shape and semantics: A unique `alarm-occurrence-id` identifies one concrete occurrence for one medicine; a repeated request for the same identifier is successful and has no additional stock effect.
-- Compatibility: compatible; producer phải cung cấp stable `alarm-occurrence-id` trước integration.
-- Persistence/atomicity decision (Human-approved 2026-11-25): MongoDB Atlas cluster chạy mặc định dạng Replica Set và hỗ trợ multi-document transaction. T005 dùng Mongoose `ClientSession` transaction kết hợp unique index trên `alarmOccurrenceId` trong consumption store để đảm bảo mỗi occurrence chỉ áp dụng một lần trừ tồn. Connection URI chỉ đọc từ `process.env.MONGODB_URI`; không hardcode credential/secret, không chạy migration và không kết nối thật trong T005.
-- Linked requirements/tasks: REQ-006, REQ-007, REQ-008, NFR-002, T001, T003, T005, T006, T007, T009
-- Review and execution evidence: Human checkpoint Bin 2026-11-24 cho contract; xác nhận persistence/atomicity Bin 2026-11-25; Spec v0.1.2 `APPROVED & LOCKED`; Plan remains `APPROVED`.
-- Last sync: 2026-11-25 — synchronized Plan contract state with `.sdd/shared_context.md`; atomicity and connection boundary confirmed for T005.
-- Unresolved decision: none for stable occurrence identity, replica-set transaction assumption, Mongoose ClientSession + unique-index strategy, or URI source; verify cluster configuration before any future real connection, which is out of scope for T005.
-Shared-contract change requires producer/consumer review and sync-back before delivery. The inventory Plan does not plan alarm scheduling or number-of-doses-per-day behavior.
+- Phiên bản: 1.0.0
+- Trạng thái: FROZEN
+- Bên sản xuất: Alarm feature
+- Bên tiêu thụ: `ConfirmTakenUseCase` và boundary transport của inventory
+- Chủ sở hữu: Chủ dự án (Human) — Bin, với owner của alarm feature chịu trách nhiệm về producer semantics
+- Shape và semantics: Một `alarm-occurrence-id` duy nhất định danh một occurrence cụ thể cho một medicine; request lặp lại với cùng định danh vẫn thành công và không có tác động tồn kho thêm.
+- Compatibility: tương thích; producer phải cung cấp stable `alarm-occurrence-id` trước integration.
+- Quyết định persistence/atomicity (Human-approved 2026-11-25): MongoDB Atlas cluster chạy mặc định dạng Replica Set và hỗ trợ multi-document transaction. T005 dùng Mongoose `ClientSession` transaction kết hợp unique index trên `alarmOccurrenceId` trong consumption store để đảm bảo mỗi occurrence chỉ áp dụng một lần trừ tồn. Connection URI chỉ đọc từ `process.env.MONGODB_URI`; không hardcode credential/secret, không chạy migration và không kết nối thật trong T005.
+- Requirement/task liên quan: REQ-006, REQ-007, REQ-008, NFR-002, T001, T003, T005, T006, T007, T009
+- Review và evidence thực thi: Human checkpoint Bin 2026-11-24 cho contract; xác nhận persistence/atomicity Bin 2026-11-25; Spec v0.1.2 `APPROVED & LOCKED`; Plan vẫn `APPROVED`.
+- Đồng bộ lần cuối: 2026-11-25 — đồng bộ trạng thái contract của Plan với `.sdd/shared_context.md`; atomicity và connection boundary đã được xác nhận cho T005.
+- Quyết định chưa chốt: none cho stable occurrence identity, giả định replica-set transaction, chiến lược Mongoose ClientSession + unique-index, hoặc nguồn URI; cần xác minh cấu hình cluster trước mọi kết nối thật trong tương lai, việc này nằm ngoài scope của T005.
+Thay đổi shared contract yêu cầu producer/consumer review và sync-back trước delivery. Plan inventory không lập kế hoạch alarm scheduling hoặc hành vi số lần uống mỗi ngày.
 
-## 7. State-Change and Checkpoint Matrix
+## 7. Ma trận State-Change và Checkpoint
 
-| Flow | State category | Human checkpoint | Post-code review |
+| Luồng | Loại thay đổi trạng thái | Human checkpoint | Post-code review |
 | :--- | :--- | :--- | :--- |
-| Create medicine | persistence schema/business-data mutation | Required before execution | Required |
-| Add stock | business-data mutation | Required before execution | Required |
-| Update active metadata | business-data mutation | Required before execution | Required |
-| Confirm taken | business-data mutation + shared contract | Required before execution and contract sync | Required |
-| Move to trash | persistence/business-data mutation | Required before execution | Required |
-| Restore from trash | persistence/business-data mutation | Required before execution | Required |
-| Read active/trash lists | none | N/A | N/A |
-| Invalid input/error response | none if rejected before mutation | N/A | N/A |
-| Photo/extract routes | permission/runtime + external image/AI processing | Existing API-key before Multer; photo retention/fail-safe reviewed | Required; extension Human review pending |
-Human checkpoint for T005 is APPROVED on 2026-11-25: use Replica Set transaction + unique occurrence index; read URI only from `process.env.MONGODB_URI`; no live connection or migration during implementation.
+| Tạo medicine | persistence schema/business-data mutation | Bắt buộc trước khi thực thi | Bắt buộc |
+| Bổ sung tồn | business-data mutation | Bắt buộc trước khi thực thi | Bắt buộc |
+| Cập nhật metadata active | business-data mutation | Bắt buộc trước khi thực thi | Bắt buộc |
+| Xác nhận đã uống | business-data mutation + shared contract | Bắt buộc trước khi thực thi và trước contract sync | Bắt buộc |
+| Chuyển vào trash | persistence/business-data mutation | Bắt buộc trước khi thực thi | Bắt buộc |
+| Khôi phục từ trash | persistence/business-data mutation | Bắt buộc trước khi thực thi | Bắt buộc |
+| Đọc danh sách active/trash | none | N/A | N/A |
+| Input không hợp lệ/error response | none nếu bị từ chối trước mutation | N/A | N/A |
+| Route photo/extract | permission/runtime + xử lý ảnh/AI bên ngoài | API-key hiện có chạy trước Multer; photo retention/fail-safe đã review | Bắt buộc; Human review phần extension đang PENDING |
+Human checkpoint cho T005 đã `APPROVED` ngày 2026-11-25: dùng Replica Set transaction + unique index cho occurrence; chỉ đọc URI từ `process.env.MONGODB_URI`; không kết nối thật hoặc migration trong quá trình implementation.
 
-## 8. Consistency Map
+## 8. Bản đồ nhất quán
 
-| Requirement | Plan component | Expected task | Exact verification | Trace/test evidence | Sync/post-code |
+| Yêu cầu | Component trong Plan | Task dự kiến | Exact verification | Trace/test evidence | Sync/post-code |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| REQ-001/002 | domain + create usecase + Zod schema | Create and validate medicine | `npx vitest run --passWithNoTests` | Unit tests for zero initial quantity, positive dose and invalid values | `/sdd-sync` if shared contract changes; post-code review required |
-| REQ-003 | list usecase + presenter | List active and zero warning | `npx vitest run --passWithNoTests` | Unit/adapter tests for zero warning | no shared sync; post-code review if code changes |
-| REQ-004 | add-stock usecase + repository | Cumulative stock update | `npx vitest run --passWithNoTests` | Unit/integration evidence for addition and rejection | post-code review required |
-| REQ-005 | update usecase | Active metadata update and trash rejection | `npx vitest run --passWithNoTests` | Unit tests for state boundary | post-code review required |
-| REQ-006/008 | confirm usecase + domain | Deduct/clamp and warning | `npx vitest run --passWithNoTests` | Unit/integration tests for insufficient/zero stock | post-code review + contract sync if producer shape changes |
-| REQ-007/NFR-002 | occurrence port/store | Idempotent duplicate handling | `npx vitest run --passWithNoTests` | Concurrency/duplicate behavior tests; performance thresholds deferred | shared contract review and `/sdd-sync`; post-code review required |
-| REQ-009/010 | trash/restore usecases + repository | Lifecycle and read-only trash | `npx vitest run --passWithNoTests` | Unit/integration tests for transitions and duplicate names | post-code review required |
-| REQ-011/NFR-005 | repository/interface boundary | Shared global instance behavior | `npx vitest run --passWithNoTests` | Integration evidence for no partitioning | security/public review if scope changes |
-| NFR-003/004 | domain + error mapper | Unit/error contract | `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests` | Type/lint/unit evidence | post-code review required |
-The approved commands are repository checks; they do not authorize deployment or database mutation. Build remains `N/A`.
+| REQ-001/002 | domain + create usecase + Zod schema | Tạo và kiểm tra hợp lệ medicine | `npx vitest run --passWithNoTests` | Unit test cho initial quantity zero, dose dương và giá trị không hợp lệ | `/sdd-sync` nếu shared contract thay đổi; post-code review bắt buộc |
+| REQ-003 | list usecase + presenter | Liệt kê active và cảnh báo zero | `npx vitest run --passWithNoTests` | Unit/adapter test cho cảnh báo zero | không sync shared; post-code review nếu code thay đổi |
+| REQ-004 | add-stock usecase + repository | Cập nhật tồn cộng dồn | `npx vitest run --passWithNoTests` | Unit/integration evidence cho phép cộng và từ chối | post-code review bắt buộc |
+| REQ-005 | update usecase | Cập nhật metadata active và từ chối khi ở trash | `npx vitest run --passWithNoTests` | Unit test cho state boundary | post-code review bắt buộc |
+| REQ-006/008 | confirm usecase + domain | Trừ/clamp và cảnh báo | `npx vitest run --passWithNoTests` | Unit/integration test cho tồn không đủ/zero | post-code review + contract sync nếu producer shape thay đổi |
+| REQ-007/NFR-002 | occurrence port/store | Xử lý trùng lặp idempotent | `npx vitest run --passWithNoTests` | Test hành vi concurrency/trùng lặp; threshold hiệu năng được hoãn | shared contract review và `/sdd-sync`; post-code review bắt buộc |
+| REQ-009/010 | trash/restore usecase + repository | Lifecycle và trash chỉ đọc | `npx vitest run --passWithNoTests` | Unit/integration test cho transition và tên trùng lặp | post-code review bắt buộc |
+| REQ-011/NFR-005 | repository/interface boundary | Hành vi instance toàn cục dùng chung | `npx vitest run --passWithNoTests` | Integration evidence cho việc không phân vùng | security/public review nếu scope thay đổi |
+| NFR-003/004 | domain + error mapper | Contract unit/error | `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests` | Type/lint/unit evidence | post-code review bắt buộc |
+Các command đã duyệt là repository check; chúng không cấp quyền deploy hoặc mutation database. Build vẫn `N/A`.
 
-## 9. Dependencies and Implementation Order
+## 9. Phụ thuộc và thứ tự implementation
 
-1. Confirm Plan approval and execution checkpoint; no code before persisted approval/grant.
-2. Freeze the alarm-occurrence-confirmation-v1 producer/consumer contract and record `/sdd-sync` decision.
-3. Implement domain value rules and medicine state transitions without third-party imports.
-4. Implement usecase ports and workflows against domain abstractions.
-5. Implement Zod interface schemas, Express controllers/routes and safe error mapping.
-6. Implement Mongoose models/repositories and MongoDB Atlas configuration boundary; use only `process.env.MONGODB_URI`, with no hardcoded credentials, real connection or migration in T005. Use Mongoose `ClientSession` transaction plus a unique index on `alarmOccurrenceId` for atomic consumption.
-7. Add tests for domain, usecase, adapter and idempotency behavior under the approved test command.
-8. Run the three approved verification commands, then complete post-code review and trace/sync evidence.
-Dependency constraints: interface depends on usecases; usecases depend on domain/ports; infrastructure implements ports; domain must not import Express, Mongoose, Zod or other adapters.
+1. Xác nhận Plan approval và execution checkpoint; không viết code trước khi approval/grant được persist.
+2. Đóng băng contract producer/consumer alarm-occurrence-confirmation-v1 và ghi quyết định `/sdd-sync`.
+3. Implement domain value rules và medicine state transition không import third-party.
+4. Implement usecase port và workflow dựa trên domain abstraction.
+5. Implement Zod interface schema, Express controller/route và ánh xạ error an toàn.
+6. Implement Mongoose model/repository và boundary cấu hình MongoDB Atlas; chỉ dùng `process.env.MONGODB_URI`, không hardcode credential, không kết nối thật hoặc migration trong T005. Dùng transaction Mongoose `ClientSession` cùng unique index trên `alarmOccurrenceId` cho việc tiêu thụ atomic.
+7. Thêm test cho domain, usecase, adapter và hành vi idempotency dưới test command đã duyệt.
+8. Chạy ba verification command đã duyệt, sau đó hoàn tất post-code review và trace/sync evidence.
+Ràng buộc phụ thuộc: interface phụ thuộc usecase; usecase phụ thuộc domain/port; infrastructure triển khai port; domain không được import Express, Mongoose, Zod hoặc adapter khác.
 
-## 10. Risks and Mitigations
+## 10. Rủi ro và cách giảm thiểu
 
-- **Idempotency race:** Two requests with the same occurrence could both deduct. Mitigation: use the Human-approved Mongoose `ClientSession` transaction and unique index on `alarmOccurrenceId`; test duplicate and concurrent attempts.
-- **MongoDB connection boundary:** T005 reads the URI only from `process.env.MONGODB_URI`; do not hardcode credentials, establish a real connection or run migrations during T005. The Replica Set assumption must be verified before any future real connection/transaction operation.
-- **Unit/decimal mismatch:** Floating-point or incompatible units could corrupt quantity. Mitigation: centralize quantity/unit policy in domain, preserve decimal representation deliberately, reject incompatible arithmetic and test 0.5 and other supported decimals.
-- **Shared no-login exposure:** Any caller on the internal instance can observe/mutate the global inventory. Mitigation: keep public deployment out of scope and require a new security/authorization review before exposure.
-- **Trash lifecycle mutation:** Editing or confirming a trash medicine could violate lifecycle rules. Mitigation: state checks in usecases plus adapter tests for edit/confirm rejection.
-- **Persistence migration risk:** Mongoose schema changes could affect business data. Mitigation: no migration in this Plan; require backup evidence, rollback plan and Human checkpoint before any future migration.
-- **Alarm contract drift:** Producer may not provide stable occurrence identity. Mitigation: freeze contract before implementation and block integration if the required identifier is unavailable.
+- **Race điều kiện idempotency:** Hai request với cùng occurrence có thể cùng trừ tồn. Giảm thiểu: dùng transaction Mongoose `ClientSession` và unique index trên `alarmOccurrenceId` đã được Human phê duyệt; test cả trường hợp trùng lặp và đồng thời.
+- **Connection boundary MongoDB:** T005 chỉ đọc URI từ `process.env.MONGODB_URI`; không hardcode credential, không thiết lập kết nối thật hoặc chạy migration trong T005. Giả định Replica Set phải được xác minh trước mọi thao tác kết nối/transaction thật trong tương lai.
+- **Lệch unit/decimal:** Floating-point hoặc unit không tương thích có thể làm hỏng quantity. Giảm thiểu: tập trung policy quantity/unit trong domain, giữ biểu diễn decimal một cách có chủ đích, từ chối phép tính không tương thích và test `0.5` cùng các decimal được hỗ trợ khác.
+- **Phơi bày shared không đăng nhập:** Bất kỳ caller nào trên instance nội bộ đều có thể quan sát/mutate inventory toàn cục. Giảm thiểu: giữ triển khai công khai ngoài scope và yêu cầu security/authorization review mới trước khi phơi bày.
+- **Mutation lifecycle của trash:** Chỉnh sửa hoặc xác nhận một medicine trong trash có thể vi phạm lifecycle rule. Giảm thiểu: kiểm tra trạng thái trong usecase cùng adapter test cho việc từ chối edit/confirm.
+- **Rủi ro persistence migration:** Thay đổi Mongoose schema có thể ảnh hưởng business data. Giảm thiểu: không migration trong Plan này; yêu cầu backup evidence, rollback plan và Human checkpoint trước mọi migration trong tương lai.
+- **Alarm contract drift:** Producer có thể không cung cấp occurrence identity ổn định. Giảm thiểu: đóng băng contract trước implementation và chặn integration nếu thiếu định danh bắt buộc.
 
-## Photo & AI Extraction — design bổ sung
+## Ảnh & Trích xuất AI — thiết kế bổ sung
 
-Human approval for Photo/AI architecture/profile and extension scope is pending; the following is observed reconciliation of merged implementation, not prior execution authorization.
-| Requirement | Design / ownership | Task |
+Human approval cho kiến trúc/profile Photo/AI và scope extension đang chờ; phần dưới là đối chiếu quan sát từ implementation đã merge, không phải authorization thực thi trước đó.
+| Yêu cầu | Design / ownership | Task |
 | :--- | :--- | :--- |
-| REQ-001/002/012 | Medicine nullable name/photo; Mongoose defaults; presenter excludes internal public ID | T010 |
-| REQ-013, NFR-008/010 | image-upload.ts requireImage/optionalImage; API-key guard before Multer; ENG-02 | T011 |
-| REQ-014 | CreateMedicineUseCase media port + dynamic folder adapter; best-effort delete newly uploaded object on save failure | T010/T011 |
+| REQ-001/002/012 | Medicine name/photo nullable; default của Mongoose; presenter loại trừ internal public ID | T010 |
+| REQ-013, NFR-008/010 | image-upload.ts requireImage/optionalImage; API-key guard chạy trước Multer; ENG-02 | T011 |
+| REQ-014 | CreateMedicineUseCase media port + adapter folder động; xóa best-effort object vừa upload khi save thất bại | T010/T011 |
 | REQ-015/016, NFR-009 | MedicineNameExtractor port; ExtractMedicineNameUseCase; GeminiMedicineNameExtractor | T012 |
-| NFR-010 | Existing dose-log wrapper uses shared validation; media default folder unchanged | T011/T013 |
-- **New paths:** src/usecase/medicine-name-extractor.ts, extract-medicine-name.ts; src/infra/ai/gemini-medicine-name-extractor.ts; src/interface/http/image-upload.ts. Existing controller/routes/schema/presenter/composition/model/repository are updated in place.
-- **Create flow:** x-api-key → JSON parser or optionalImage(photo) → Zod numeric multipart coercion and name-or-photo check → usecase upload (medicine-reminder/medicines) → domain → repository save → 201 presenter. Failure after upload => best-effort delete; no distributed atomicity.
-- **Extract flow:** x-api-key → requireImage(photo) → usecase → extractor(image base64 + mimeType) → 200 suggestedName; no media/repository call. Prompt treats image text as data, asks visible name/strength only, null instead of guessing.
-- **AI boundary:** @google/genai ^3.6.1 installed/lockfile; GEMINI_API_KEY; GEMINI_MODEL || gemini-2.5-flash; Promise.race 7000 ms + AbortController + timer cleanup, fixed warning and null fallback. trim/<=120 at usecase boundary.
-- **Compatibility:** legacy photo fields map null; internal ID retained on stock save. PATCH keeps its existing required-name DTO; nullable-name response is versioned in SPEC. No alarm/confirmation/dose-log semantics change.
-- **Safety:** external processing/public photo URL privacy, provider uncertainty, no retry/cost guarantee. Structural image checks are not decoding; inherited VP8X-only weakness is retained and surfaced for Human review. No claim of private Cloudinary delivery or live provider compliance.
-- **Migration/rollback:** no live data action; before schema migration require backup/checkpoint; rollback must resolve photo-only records before old name-required reader/client is restored.
-- **Verification:** tsc/eslint/vitest PASS 11 files /76 tests. New tests: medicine-photo-ai, medicine-photo-persistence, medicine-photo-cloudinary. All providers mocked; Atlas/Gemini/Cloudinary live behavior unverified.
-- **Sync:** /sdd-sync: N/A; alarm-occurrence-confirmation-v1 v1.0.0 unchanged. This is retrospective design reconciliation, no grant or new execution.
+| NFR-010 | Wrapper dose-log hiện có dùng validation chung; folder mặc định của media không đổi | T011/T013 |
+- **Path mới:** src/usecase/medicine-name-extractor.ts, extract-medicine-name.ts; src/infra/ai/gemini-medicine-name-extractor.ts; src/interface/http/image-upload.ts. Controller/routes/schema/presenter/composition/model/repository hiện có được cập nhật tại chỗ.
+- **Luồng create:** x-api-key → JSON parser hoặc optionalImage(photo) → Zod ép kiểu multipart dạng số và kiểm tra name-or-photo → usecase upload (medicine-reminder/medicines) → domain → repository save → presenter trả 201. Thất bại sau khi upload => xóa best-effort; không có atomicity phân tán.
+- **Luồng extract:** x-api-key → requireImage(photo) → usecase → extractor(image base64 + mimeType) → 200 suggestedName; không gọi media/repository. Prompt coi văn bản trong ảnh là dữ liệu, chỉ hỏi tên và nồng độ nhìn thấy được, trả null thay vì đoán.
+- **AI boundary:** @google/genai ^3.6.1 đã cài/lockfile; GEMINI_API_KEY; GEMINI_MODEL || gemini-2.5-flash; Promise.race 7000 ms + AbortController + dọn timer, cảnh báo cố định và fallback null. trim/<=120 tại usecase boundary.
+- **Compatibility:** field photo legacy ánh xạ null; internal ID được giữ khi save tồn. PATCH giữ DTO yêu cầu name hiện có; response name nullable được version hóa trong SPEC. Không đổi semantics alarm/confirmation/dose-log.
+- **An toàn:** quyền riêng tư của xử lý bên ngoài/public photo URL, bất định của provider, không bảo đảm retry/chi phí. Kiểm tra cấu trúc ảnh không phải giải mã; điểm yếu VP8X-only kế thừa được giữ nguyên và nêu ra để Human review. Không tuyên bố delivery Cloudinary riêng tư hay tuân thủ provider theo thời gian thực.
+- **Migration/rollback:** không thao tác dữ liệu thật; trước khi migrate schema phải có backup/checkpoint; rollback phải xử lý các bản ghi chỉ có photo trước khi khôi phục reader/client cũ yêu cầu name.
+- **Verification:** tsc/eslint/vitest PASS 11 file /76 test. Test mới: medicine-photo-ai, medicine-photo-persistence, medicine-photo-cloudinary. Mọi provider đều được mock; hành vi thật của Atlas/Gemini/Cloudinary chưa được xác minh.
+- **Sync:** /sdd-sync: N/A; alarm-occurrence-confirmation-v1 v1.0.0 không đổi. Đây là đối chiếu design hồi tố, không cấp grant hay thực thi mới.
 
-## 11. Prior resolved design questions
+## 11. Các câu hỏi thiết kế đã giải quyết trước đó
 
-Q1–Q3 baseline decisions remain in the frozen-contract and risk sections: stable occurrence ID, decimal preservation, Atlas Replica Set/ClientSession atomicity. Historical PLAN v0.1.0 review is retained below.
+Q1–Q3 quyết định baseline vẫn nằm trong phần frozen-contract và risk: stable occurrence ID, bảo toàn decimal, Atlas Replica Set/ClientSession atomicity. Review lịch sử PLAN v0.1.0 được giữ lại bên dưới.
 
-## 12. Definition of Done
+## 12. Định nghĩa hoàn thành
 
-- [ ] Domain/usecase/interface/infra boundaries follow ARCH-01.
-- [ ] Every locked REQ-XXX has a component, flow and expected task.
-- [ ] Quantity, unit, zero warning, trash lifecycle and idempotency state changes have checkpoints.
-- [ ] Alarm occurrence contract has owner, compatibility and sync-back decision.
-- [ ] No deferred scope is included in implementation tasks.
-- [ ] Exact approved verification commands are recorded and used only after task approval.
-- [ ] At least three technical risks have mitigations.
-- [ ] Human questions are surfaced without silently deciding implementation details.
-- [ ] Human Final Review is `PENDING`; this Plan does not grant execution authority.
+- [ ] Boundary domain/usecase/interface/infra tuân theo ARCH-01.
+- [ ] Mọi REQ-XXX đã khóa đều có component, luồng và task dự kiến.
+- [ ] Quantity, unit, cảnh báo zero, lifecycle của trash và idempotency đều có checkpoint cho thay đổi trạng thái.
+- [ ] Contract alarm occurrence có owner, compatibility và quyết định sync-back.
+- [ ] Không đưa scope bị hoãn vào task implementation.
+- [ ] Các exact verification command đã duyệt được ghi lại và chỉ dùng sau khi task được duyệt.
+- [ ] Ít nhất ba rủi ro kỹ thuật có biện pháp giảm thiểu.
+- [ ] Câu hỏi dành cho Human được nêu ra, không tự quyết chi tiết implementation một cách âm thầm.
+- [ ] Human Final Review đang `PENDING`; Plan này không cấp quyền thực thi.
 
-## Change Impact Record — Photo & AI Extraction
+## Bản ghi tác động thay đổi — Photo & AI Extraction
 
-- **Changed intent, requirement, architecture, or task assumption:** Đối chiếu extension đã merge: name-or-photo, upload chung, Gemini extraction fail-safe.
-- **Feature Lock boundary affected:** Thêm ảnh và visible-name extraction; không đổi tồn kho/lifecycle/occurrence semantics.
-- **Material state-change classification:** Public response, persistence schema, runtime config, external processing; lần này chỉ sửa tài liệu.
-- **Downstream artifacts invalidated:** Approval mới cho phần extension ở Context/Spec/Plan/Tasks/profile đang PENDING; lịch sử cũ không bị xóa. Không thay source/tests.
-- **Required trace, test, and sync actions:** Trace và post-code Photo/AI; tsc/eslint/vitest PASS 11 files, 76 tests; /sdd-sync: N/A vì frozen contract giữ nguyên.
-- **Review follow-up:** Human review revised artifacts/reports; không tạo grant hồi tố.
+- **Thay đổi intent, requirement, kiến trúc hoặc giả định task:** Đối chiếu extension đã merge: name-or-photo, upload chung, Gemini extraction fail-safe.
+- **Boundary Feature Lock bị ảnh hưởng:** Thêm ảnh và visible-name extraction; không đổi tồn kho/lifecycle/occurrence semantics.
+- **Phân loại state-change quan trọng:** Public response, persistence schema, runtime config, xử lý bên ngoài; lần này chỉ sửa tài liệu.
+- **Artifact downstream bị vô hiệu hóa:** Approval mới cho phần extension ở Context/Spec/Plan/Tasks/profile đang PENDING; lịch sử cũ không bị xóa. Không thay source/tests.
+- **Hành động trace, test và sync bắt buộc:** Trace và post-code Photo/AI; tsc/eslint/vitest PASS 11 file, 76 test; /sdd-sync: N/A vì frozen contract giữ nguyên.
+- **Theo dõi sau review:** Human review các artifact/report đã chỉnh; không tạo grant hồi tố.
 
-## Previous Human Review — PLAN v0.1.0, phạm vi baseline
+## Review Human trước đó — PLAN v0.1.0, phạm vi baseline
 
-- **Status:** APPROVED
-- **Decision:** Phê duyệt PLAN.md. Q1: Đồng ý, alarm feature sẽ cung cấp stable alarm-occurrence-id. Q2: Đồng ý để implementation tự chọn cách biểu diễn số thập phân miễn bảo toàn chính xác giá trị như 0.5 và giữ nguyên business contract. Q3: Đồng ý để implementation chọn cơ chế atomicity cho idempotency sau khi kiểm tra cấu hình MongoDB Atlas.
-- **Reviewer:** Bin
-- **Reviewed at:** 2026-11-24T00:04:47+07:00
+- **Trạng thái:** APPROVED
+- **Quyết định:** Phê duyệt PLAN.md. Q1: Đồng ý, alarm feature sẽ cung cấp stable alarm-occurrence-id. Q2: Đồng ý để implementation tự chọn cách biểu diễn số thập phân miễn bảo toàn chính xác giá trị như 0.5 và giữ nguyên business contract. Q3: Đồng ý để implementation chọn cơ chế atomicity cho idempotency sau khi kiểm tra cấu hình MongoDB Atlas.
+- **Người review:** Bin
+- **Thời điểm review:** 2026-11-24T00:04:47+07:00
 - **Follow-up:** /sdd-tasks --feature=medicine-inventory
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
-- **Status:** PENDING HUMAN REVIEW
-- **Scope:** `.sdd/features/medicine-inventory/PLAN.md` v1.0.0 — Photo/AI extension design
+- **Trạng thái:** PENDING HUMAN REVIEW
+- **Scope:** `.sdd/features/medicine-inventory/PLAN.md` v1.0.0 — design extension Photo/AI
 - **Recommendation:** Review phần mở rộng Photo & AI Extraction và các giới hạn đã ghi; implementation đã merge không tự cấp approval cho artifact mới.
-- **Evidence:** Source paths and trace/post-code Photo/AI reports.
-- **Risks and assumptions:** VP8X, nullable clients, no live providers; profile extension pending.
-- **Alternatives considered:** Ghi extension trong feature hiện có để tránh chia đôi contract; giữ requirement/task ID cũ và lịch sử hoàn thành.
-- **Required human decision:** Human ghi APPROVED, REVISE hoặc REJECTED qua /sdd-review cho artifact này trước downstream execution.
+- **Evidence:** Source path và report trace/post-code Photo/AI.
+- **Rủi ro và giả định:** VP8X, client nullable, không provider thật; profile extension đang chờ.
+- **Phương án thay thế đã cân nhắc:** Ghi extension trong feature hiện có để tránh chia đôi contract; giữ requirement/task ID cũ và lịch sử hoàn thành.
+- **Quyết định Human bắt buộc:** Human ghi APPROVED, REVISE hoặc REJECTED qua /sdd-review cho artifact này trước downstream execution.
 
-## Human Final Review
+## Review cuối cùng của Human
 
-- **Status:** PENDING
-- **Decision:**
-- **Reviewer:**
-- **Reviewed at:**
+- **Trạng thái:** PENDING
+- **Quyết định:**
+- **Người review:**
+- **Thời điểm review:**
 - **Follow-up:** Review cùng trace/post-code Photo & AI; không cấp execution grant từ tài liệu này.

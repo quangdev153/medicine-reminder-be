@@ -74,4 +74,73 @@ describe('createApp API-key composition', () => {
       expect(response.status).toBe(204);
     });
   });
+  it('parses JSON bodies before alarm routing so validation names the real field', async () => {
+    process.env.API_KEY = configuredKey;
+    const app = createApp();
+
+    await withServer(app, async (origin) => {
+      const response = await fetch(`${origin}/api/alarms`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': configuredKey },
+        body: JSON.stringify({ medicineId: 'med-1', time: '20:59', daysOfWeek: [1, 2, 3, 4, 5, 6, 7], maxRepeats: 99 }),
+      });
+      const body = await response.json();
+      expect(response.status).toBe(400);
+      expect(body.details).toEqual([{ field: 'maxRepeats', issue: expect.stringContaining('50') }]);
+    });
+  });
+});
+
+describe('createApp request logging', () => {
+  const pattern = /^\[\d{4}-\d{2}-\d{2}T[^\]]+Z\] GET \/api\/\S+ (\d{3}) (\d+\.\d{2})ms/;
+
+  it('logs method, originalUrl, status code and duration on success', async () => {
+    process.env.API_KEY = configuredKey;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const apiRoutes = express.Router();
+    apiRoutes.get('/probe', (_request, response) => response.sendStatus(200));
+    const app = createApp(apiRoutes);
+
+    await withServer(app, async (origin) => {
+      await fetch(`${origin}/api/probe?q=1`, { headers: { 'x-api-key': configuredKey } });
+    });
+
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(pattern));
+    expect(log.mock.calls.at(-1)?.[0]).toContain(' 200 ');
+  });
+
+  it('logs status and error code on the error channel for 4xx responses', async () => {
+    process.env.API_KEY = configuredKey;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const app = createApp();
+
+    await withServer(app, async (origin) => {
+      await fetch(`${origin}/api/unknown`);
+    });
+
+    const line = String(error.mock.calls.at(-1)?.[0]);
+    expect(line).toMatch(pattern);
+    expect(line).toContain(' 401 ');
+    expect(line).toContain('error_code=');
+  });
+
+  it('logs the thrown exception message without leaking base64 payloads', async () => {
+    process.env.API_KEY = configuredKey;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const apiRoutes = express.Router();
+    apiRoutes.get('/explode', () => {
+      throw new Error(`bad payload data:image/png;base64,${'A'.repeat(2000)}`);
+    });
+    const app = createApp(apiRoutes);
+
+    await withServer(app, async (origin) => {
+      const response = await fetch(`${origin}/api/explode`, { headers: { 'x-api-key': configuredKey } });
+      expect(response.status).toBe(500);
+    });
+
+    const line = String(error.mock.calls.at(-1)?.[0]);
+    expect(line).toContain(' 500 ');
+    expect(line).toContain('message="bad payload data:[redacted]');
+    expect(line).not.toContain('AAAAAAAA');
+  });
 });

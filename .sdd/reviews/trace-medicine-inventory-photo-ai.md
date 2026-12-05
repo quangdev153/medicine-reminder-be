@@ -1,12 +1,12 @@
-# Trace Report — medicine-inventory Photo & AI Extraction
+# Báo cáo trace — medicine-inventory Ảnh & Trích xuất AI
 
 - **Result:** PENDING HUMAN REVIEW; retrospective reconciliation of merged implementation, not execution authorization.
 - **Spec / Plan / Tasks:** [SPEC v1.0.0](../features/medicine-inventory/SPEC.md), [PLAN v1.0.0](../features/medicine-inventory/PLAN.md), [TASKS v1.0.0](../features/medicine-inventory/TASKS.md); all revised scopes pending Human review.
 - **Exact verification:** `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run` PASS — 11 files, 76/76 tests. Current rerun, not inferred from previous chat.
 
-## Requirement Traceability Matrix
+## Ma trận truy vết yêu cầu
 
-All paths below are relative to repository root. Test names refer to actual assertions, not live-service evidence.
+Tất cả đường dẫn dưới đây tính từ gốc repository. Tên test tham chiếu các assertion thực tế, không phải bằng chứng dịch vụ thật.
 
 | Requirement / AC | Design / code | Tests | Coverage / task |
 | :--- | :--- | :--- | :--- |
@@ -19,29 +19,29 @@ All paths below are relative to repository root. Test names refer to actual asse
 | NFR-004/008 | src/interface/http/error-mapper.ts ENG-02 incl MulterError; presenter excludes internal ID; Gemini adapter fixed logs | photo-ai tests assert four error keys and absent photoPublicId; source inspection verifies no provider message concatenation | COVERED local responses; no live secret/log audit; T011/T012/T013 |
 | NFR-009 | Extract usecase only depends on extractor port, never repository/media | photo-ai extraction tests assert no upload/save | COVERED mocks; T012/T013 |
 | NFR-010; AC19 | shared image validation extracted from dose-log validator; dynamic media default remains medicine-reminder/dose-logs; frozen confirm result unchanged | tests/medicine-photo-cloudinary.test.ts default folder; existing dose-log test suite and inventory confirmation regressions pass | COVERED local regressions; no Atlas concurrency proof; T011/T013 |
-| Baseline REQ-003–011, NFR-001–003/005–007; AC1–12 | Existing list/add/update/confirm/trash/restore paths remain; nullable photo/name preservation handled by repository | tests/medicine-domain.test.ts, medicine-inventory-usecases.test.ts; tests/usecase/dose-log.test.ts plus persistence photo regression | Baseline regression PASS; prior historical review remains scoped to original delivery, not new approval |
+| Baseline REQ-003–011, NFR-001–003/005–007; AC1–12 | Các đường dẫn list/add/update/confirm/trash/restore hiện có được giữ; việc bảo toàn ảnh/tên nullable do repository xử lý | tests/medicine-domain.test.ts, medicine-inventory-usecases.test.ts; tests/usecase/dose-log.test.ts cùng regression ảnh persistence | Hồi quy baseline PASS; đánh giá lịch sử trước đó vẫn giới hạn trong lần giao hàng gốc, không phải phê duyệt mới |
 
-## Consistency, gaps and orphan detection
+## Phát hiện nhất quán, khoảng trống và mồ côi
 
-- Existing REQ-001–011 and NFR-001–007 IDs preserved. REQ-001/002 identity validation is intentionally revised; original name-required clause cannot remain current alongside photo-only creation. New REQ-012–016 / NFR-008–010 / AC13–19 extend the same feature.
-- T001–T009 completion markers and execution records preserved. T010–T014 describe observed extension and pending audit disposition; no grants fabricated or source rerun requested.
-- **Trace gap:** src/usecase/extract-medicine-name.ts.execute has no `@ears`; newly added REQ-012–016 are mapped by this matrix but are not annotated in source. User prohibits source edits in this task; document this as missing inline trace, not silently claim full source annotation compliance.
+- Các ID REQ-001–011 và NFR-001–007 hiện có được giữ. Validation định danh REQ-001/002 được sửa một cách chủ ý; mệnh đề yêu cầu tên gốc không thể còn hiệu lực song song với việc tạo chỉ-bằng-ảnh. REQ-012–016 / NFR-008–010 / AC13–19 mới mở rộng cùng tính năng.
+- Các dấu hoàn thành T001–T009 và execution record được giữ. T010–T014 mô tả phần mở rộng quan sát được và hướng xử lý kiểm toán đang chờ; không bịa grant hay yêu cầu chạy lại source.
+- **Khoảng trống trace:** src/usecase/extract-medicine-name.ts.execute không có `@ears`; REQ-012–016 mới thêm được ánh xạ trong ma trận này nhưng chưa được chú thích trong source. Người dùng cấm sửa source trong task này; ghi nhận đây là thiếu chú thích trace inline, không âm thầm tuyên bố tuân thủ chú thích source đầy đủ.
 - **Validation limitation:** inherited WebP VP8X-only header may pass; no full pixel decoding. REQ-013's malformed-image intent therefore has a known implementation limitation requiring Human disposition.
-- Provider failure tests use SDK mocks. Fake timeout tests prove fallback/timer cleanup, not live Gemini cancellation or a total HTTP latency guarantee. MongoDB query mocks prove mapping only; no Atlas schema/index/migration test.
-- Frozen `alarm-occurrence-confirmation-v1` v1.0.0 is unchanged; `/sdd-sync: N/A`. Revised profile/feature approvals pending; no code/tests or dose-log artifacts modified in this docs task.
+- Các test lỗi nhà cung cấp dùng SDK mock. Test timeout giả chứng minh fallback/dọn timer, không phải hủy Gemini thật hay đảm bảo tổng độ trễ HTTP. MongoDB query mock chỉ chứng minh mapping; không có test schema/index/migration trên Atlas.
+- Contract frozen `alarm-occurrence-confirmation-v1` v1.0.0 không đổi; `/sdd-sync: N/A`. Phê duyệt profile/feature đã sửa đang chờ; không có code/test hay artifact dose-log nào bị sửa trong task tài liệu này.
 - Registry/profile previously lagged merged implementation; current update records observed bindings without transferring old Human approval to Gemini/new scope.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
 - **Status:** PENDING HUMAN REVIEW
 - **Scope:** Photo/AI extension trace for medicine-inventory, SPEC v1.0.0.
-- **Recommendation:** Review matrix, nullable-name compatibility, VP8X limitation and missing inline @ears; accept documented limits or authorize a separate remediation task. Do not claim every malformed image or real provider result verified.
+- **Khuyến nghị:** Đánh giá ma trận, tương thích tên nullable, hạn chế VP8X và thiếu @ears inline; chấp nhận các giới hạn đã ghi hoặc ủy quyền một task khắc phục riêng. Không tuyên bố mọi ảnh sai định dạng hay kết quả nhà cung cấp thật đã được kiểm chứng.
 - **Evidence:** Source inspection, three named extension test files, baseline regressions and exact verification PASS 76/76.
 - **Risks and assumptions:** External AI/media processing and no live provider/Atlas tests; source annotation gap; no retrospective grants.
-- **Alternatives considered:** Source edits are prohibited; preserve evidence of gaps instead of inventing tests or annotations.
-- **Required human decision:** Record APPROVED, REVISE or REJECTED through /sdd-review for this report and revised artifacts.
+- **Phương án thay thế đã cân nhắc:** Sửa source bị cấm; giữ bằng chứng về các khoảng trống thay vì bịa test hoặc chú thích.
+- **Quyết định cần con người:** Ghi APPROVED, REVISE hoặc REJECTED qua /sdd-review cho báo cáo này và các artifact đã sửa.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
 - **Status:** PENDING
 - **Decision:**

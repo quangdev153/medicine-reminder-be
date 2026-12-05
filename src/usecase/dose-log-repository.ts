@@ -2,7 +2,8 @@ import type { Types } from 'mongoose';
 
 export interface DoseLogDocument {
   medicineId: string;
-  alarmOccurrenceId: string;
+  alarmOccurrenceId?: string;
+  alarmId?: string | null;
   takenAt: Date;
   pillsTaken: number;
   photoUrl: string;
@@ -15,6 +16,7 @@ export interface DoseLogDocument {
 export interface CreateDoseLogInput {
   medicineId: string;
   alarmOccurrenceId: string;
+  alarmId?: string | null;
   takenAt: Date;
   pillsTaken: number;
   photoUrl: string;

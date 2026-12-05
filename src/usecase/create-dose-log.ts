@@ -1,18 +1,23 @@
+import type { DoseLogAlarmReader } from './dose-log-alarm-reader.js';
 import type { DoseLogInventoryDeduction } from './dose-log-inventory-deduction.js';
 import type { DoseLogMedia } from './dose-log-media.js';
 import type { DoseLogDocument, DoseLogRepository } from './dose-log-repository.js';
 import type { MedicineDoseReader } from './medicine-dose-reader.js';
+import { randomUUID } from 'node:crypto';
 
 export interface CreateDoseLogRequest {
   medicineId: string;
-  alarmOccurrenceId: string;
+  alarmOccurrenceId?: string;
+  alarmId?: string;
   takenAt: Date;
   photo: { buffer: Buffer; mimeType: string };
 }
 
 const ERROR_DETAILS = {
   MEDICINE_NOT_FOUND: { status: 404, message: 'Medicine not found' },
+  ALARM_NOT_FOUND: { status: 404, message: 'Alarm not found' },
   OCCURRENCE_MEDICINE_CONFLICT: { status: 409, message: 'Occurrence belongs to a different medicine' },
+  ALARM_MEDICINE_MISMATCH: { status: 409, message: 'Alarm belongs to a different medicine' },
   OCCURRENCE_CONSUMED_WITHOUT_LOG: { status: 409, message: 'Occurrence was consumed without a dose log' },
   INTERNAL_ERROR: { status: 500, message: 'Unable to create dose log' },
 } as const;
@@ -34,6 +39,7 @@ export class CreateDoseLogUseCase {
     private readonly media: DoseLogMedia,
     private readonly inventory: DoseLogInventoryDeduction,
     private readonly isOccurrenceWriteConflict: (error: unknown) => boolean,
+    private readonly alarms?: DoseLogAlarmReader,
   ) {}
 
   /**
@@ -44,13 +50,16 @@ export class CreateDoseLogUseCase {
    * @ears .sdd/features/dose-log/SPEC.md#NFR-001
    * @ears .sdd/features/dose-log/SPEC.md#NFR-002
    * @ears .sdd/features/dose-log/SPEC.md#NFR-007
+   * @ears .sdd/features/medicine-alarms/SPEC.md#REQ-007
    */
   async execute(input: CreateDoseLogRequest): Promise<DoseLogDocument> {
     const medicineId = input.medicineId.trim();
-    const occurrenceId = input.alarmOccurrenceId.trim();
+    const occurrenceId = input.alarmOccurrenceId?.trim() || `manual-${randomUUID()}`;
     try {
       const existing = await this.logs.findByAlarmOccurrenceId(occurrenceId);
       if (existing) return this.forMedicine(existing, medicineId);
+
+      const alarmId = await this.resolveAlarmId(input.alarmId, medicineId);
 
       if (!(await this.medicines.findMedicineWithDose(medicineId))) {
         throw new DoseLogCreationError('MEDICINE_NOT_FOUND');
@@ -69,6 +78,7 @@ export class CreateDoseLogUseCase {
         return await this.logs.create({
           medicineId,
           alarmOccurrenceId: occurrenceId,
+          alarmId,
           takenAt: input.takenAt,
           pillsTaken: deduction.pillsDeducted,
           photoUrl: photo.secureUrl,
@@ -88,6 +98,16 @@ export class CreateDoseLogUseCase {
       if (error instanceof DoseLogCreationError) throw error;
       throw new DoseLogCreationError('INTERNAL_ERROR');
     }
+  }
+
+  /** @ears .sdd/features/medicine-alarms/SPEC.md#REQ-007 */
+  private async resolveAlarmId(alarmId: string | undefined, medicineId: string): Promise<string | null> {
+    const trimmed = alarmId?.trim();
+    if (!trimmed) return null;
+    const alarm = await this.alarms?.findById(trimmed);
+    if (!alarm) throw new DoseLogCreationError('ALARM_NOT_FOUND');
+    if (alarm.medicineId !== medicineId) throw new DoseLogCreationError('ALARM_MEDICINE_MISMATCH');
+    return alarm.alarmId;
   }
 
   /** @ears .sdd/features/dose-log/SPEC.md#REQ-005 */

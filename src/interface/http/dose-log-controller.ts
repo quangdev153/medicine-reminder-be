@@ -22,6 +22,7 @@ function presentDoseLog(log: DoseLogDocument) {
     id: log._id.toString(),
     medicineId: log.medicineId,
     alarmOccurrenceId: log.alarmOccurrenceId,
+    alarmId: log.alarmId ?? null,
     takenAt: log.takenAt.toISOString(),
     pillsTaken: log.pillsTaken,
     photoUrl: log.photoUrl,

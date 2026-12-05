@@ -1,4 +1,4 @@
-# Post-code Review Report — medicine-inventory T006
+# Báo cáo đánh giá sau code — medicine-inventory T006
 
 - Feature: `medicine-inventory`
 - Task: `T006 — Integrate composition boundary`
@@ -9,7 +9,7 @@
 - Frozen contract: `alarm-occurrence-confirmation-v1` v1.0.0 (`FROZEN`)
 - Plan: v0.1.0 (`APPROVED`)
 
-## Changed boundary
+## Ranh giới thay đổi
 
 T006 thay đổi đúng file boundary được Human xác nhận trong `TASKS.md`:
 
@@ -21,7 +21,7 @@ Composition khởi tạo một `MongooseMedicineRepository`, dùng cùng reposit
 
 Không sửa `src/domain/`, `src/usecase/`, `src/interface/`, `src/infra/`, `package.json`; không ghi credential, kết nối MongoDB thật hoặc chạy migration.
 
-## Requirement coverage
+## Độ phủ yêu cầu
 
 - `REQ-001`: Composition nối create/list usecase, repository, controller và routes.
 - `REQ-002`: Composition nối Zod-enabled controller và error middleware qua app factory.
@@ -39,7 +39,7 @@ Không sửa `src/domain/`, `src/usecase/`, `src/interface/`, `src/infra/`, `pac
 
 Coverage trên là source mapping; chưa có behavioral/integration test để xác nhận runtime behavior.
 
-## Exact approved commands and results
+## Lệnh đã phê duyệt chính xác và kết quả
 
 | Command | Result | Evidence |
 | :--- | :--- | :--- |
@@ -49,7 +49,7 @@ Coverage trên là source mapping; chưa có behavioral/integration test để x
 
 Vitest xác nhận runner invocation only; hiện không có behavioral/integration tests.
 
-## Lint / audit / trace / sync status
+## Trạng thái lint / audit / trace / sync
 
 - Lint: `PASS` — `npx eslint .` exit code 0.
 - Audit: `PENDING HUMAN REVIEW` — chưa có security scan command được Architecture Profile phê duyệt; Human post-code review bên dưới đã phê duyệt code review scope.
@@ -57,7 +57,7 @@ Vitest xác nhận runner invocation only; hiện không có behavioral/integrat
 - Sync: `APPLIED` — `/sdd-sync` ghi nhận producer Alarm feature → consumer Inventory / `ConfirmTakenUseCase`; contract `alarm-occurrence-confirmation-v1` v1.0.0 `FROZEN`, compatible, stable `alarm-occurrence-id`; shape/version unchanged; evidence liên kết T006 Execution Record `E-medicine-inventory-T006-A1`.
 - Post-code review: `APPROVED` — Bin, 2026-11-25.
 
-## Residual risk
+## Rủi ro tồn dư
 
 1. `tests/` chỉ có `.gitkeep`; không có test cho composition, app middleware/routes, dependency wiring hoặc error path.
 2. App factory chưa được chạy cùng MongoDB thật; T006 không gọi `connectMongo()` và không `listen()` theo boundary đã chốt.
@@ -66,7 +66,7 @@ Vitest xác nhận runner invocation only; hiện không có behavioral/integrat
 5. `NFR-005` là internal-only product boundary, không phải authentication hoặc public access control.
 6. Runtime identity/enforcement vẫn `UNVERIFIED`.
 
-## Required Human decision
+## Quyết định cần con người
 
 Human reviewer cần quyết định:
 
@@ -76,7 +76,7 @@ Human reviewer cần quyết định:
 
 Ngoài ra, Human cần disposition mâu thuẫn ở `.sdd/features/medicine-inventory/SPEC.md` header (Architecture Profile `PENDING`) so với `.sdd/architecture-profile.md` (`APPROVED`) qua workflow artifact phù hợp. Sau khi khắc phục, chạy lại `/sdd-sync --feature=medicine-inventory --reason="Complete T006 producer-consumer integration sync"`.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
 - Status: `PENDING HUMAN REVIEW`
 - Scope: Post-code review cho T006 và ba file composition trong `src/shared/`.
@@ -86,7 +86,7 @@ Ngoài ra, Human cần disposition mâu thuẫn ở `.sdd/features/medicine-inve
 - Alternatives considered: Không ghi shared contract/registry trong lúc profile inconsistency chưa được disposition; không suy đoán sync approval từ checkpoint T006; không kết nối DB để xác minh.
 - Required human decision: Human owner quyết định `APPROVED`, `REVISE` hoặc `REJECTED` cho post-code review và xử lý configuration gap trước khi sync-back được coi là hoàn tất.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
 - Status: `APPROVED`
 - Decision: Phê duyệt post-code review cho T006 (composition integration)

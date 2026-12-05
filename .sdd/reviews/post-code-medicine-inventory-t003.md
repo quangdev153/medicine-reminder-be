@@ -1,4 +1,4 @@
-# Post-code Review Report — medicine-inventory T003
+# Báo cáo đánh giá sau code — medicine-inventory T003
 
 - Feature: `medicine-inventory`
 - Task: `T003 — Implement inventory usecases và ports`
@@ -8,7 +8,7 @@
 - Runtime identity/enforcement: `UNVERIFIED`
 - Frozen contract consumed: `alarm-occurrence-confirmation-v1` v1.0.0
 
-## Changed boundary
+## Ranh giới thay đổi
 
 T003 thay đổi đúng boundary `src/usecase/` và không mở rộng sang interface, infrastructure, package hoặc configuration.
 
@@ -27,7 +27,7 @@ Files thuộc scope:
 
 Các usecase chỉ phụ thuộc vào domain và ports. Không có truy cập trực tiếp Express, Mongoose, MongoDB, Zod hoặc database. `AlarmOccurrenceConsumption` giữ semantics idempotency theo stable `alarm-occurrence-id`; cơ chế atomic check–apply–record thuộc adapter persistence ở task sau.
 
-## Requirement coverage
+## Độ phủ yêu cầu
 
 - `REQ-001`: `CreateMedicineUseCase` tạo medicine active qua `Medicine.create` và lưu qua `MedicineRepository`.
 - `REQ-002`: validation name, unit, quantity và dose được ủy quyền cho domain; lỗi xảy ra trước khi repository save.
@@ -49,7 +49,7 @@ Non-functional coverage:
 - `NFR-004`: usecase dùng `DomainError` an toàn, không expose stack trace hoặc provider detail; HTTP mapping thuộc T004.
 - `NFR-005`: không thêm authentication, authorization hoặc user/device partition; giữ boundary internal shared instance.
 
-## Exact approved commands and results
+## Lệnh đã phê duyệt chính xác và kết quả
 
 | Command | Result | Evidence |
 | :--- | :--- | :--- |
@@ -59,7 +59,7 @@ Non-functional coverage:
 
 Vitest hiện chỉ xác nhận test runner có thể chạy; chưa chứng minh behavior vì chưa có test files.
 
-## Lint / audit / trace / sync status
+## Trạng thái lint / audit / trace / sync
 
 - Lint: `PASS` — `npx eslint .` exit code 0.
 - Audit: `PENDING HUMAN REVIEW` — post-code review này đang chờ quyết định Human; chưa có security/audit finding độc lập.
@@ -67,7 +67,7 @@ Vitest hiện chỉ xác nhận test runner có thể chạy; chưa chứng minh
 - Sync: `NOT APPLICABLE` cho việc mutate producer contract trong T003; T003 chỉ consume frozen contract. `/sdd-sync` vẫn cần xem xét sau integration theo TASKS.md.
 - Post-code review: `PENDING HUMAN REVIEW`.
 
-## Residual risk
+## Rủi ro tồn dư
 
 1. `AlarmOccurrenceConsumption` chỉ là port. At-most-one deduction chưa được bảo đảm ở usecase nếu adapter không thực hiện check–apply–record một cách atomic; cần được triển khai và kiểm thử trong T005/T007.
 2. Chưa có test files, nên chưa có evidence hành vi cho duplicate confirmation, concurrent confirmation, decimal `0.5`, cumulative stock, zero warning hoặc trash lifecycle.
@@ -75,7 +75,7 @@ Vitest hiện chỉ xác nhận test runner có thể chạy; chưa chứng minh
 4. Repository adapter chưa được triển khai, nên chưa có evidence persistence hoặc shared global inventory runtime.
 5. T003 chưa thay đổi contract producer; integration phải tiếp tục dùng stable `alarm-occurrence-id` theo contract v1.0.0.
 
-## Required Human decision
+## Quyết định cần con người
 
 Human reviewer cần xác nhận một trong các quyết định sau:
 
@@ -85,7 +85,7 @@ Human reviewer cần xác nhận một trong các quyết định sau:
 
 Khuyến nghị Human review tập trung vào idempotency boundary, state lifecycle, dependency direction, và việc validation hiện chưa có behavioral test coverage.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
 - Status: `PENDING HUMAN REVIEW`
 - Scope: Post-code review cho T003 và 10 file trong `src/usecase/`.
@@ -95,7 +95,7 @@ Khuyến nghị Human review tập trung vào idempotency boundary, state lifecy
 - Alternatives considered: Không đưa Mongoose/Express/Zod vào usecase; không dùng in-memory idempotency fallback; không tự thêm authentication hoặc user partition.
 - Required human decision: Human owner quyết định `APPROVED`, `REVISE` hoặc `REJECTED` cho post-code review.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
 - Status: `APPROVED`
 - Decision: Phê duyệt post-code review cho T003 (usecase & ports)

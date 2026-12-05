@@ -1,4 +1,4 @@
-﻿# SDD + ADD Template Version
+﻿# Phiên bản template SDD + ADD
 
 template-version: 2.0.0
 adopted-at: 2026-11-17T12:35:14Z
