@@ -1,248 +1,248 @@
 # Kế hoạch — dose-log
 
-- Version: 0.1.0
-- Status: APPROVED
+- Phiên bản: 0.1.0
+- Trạng thái: APPROVED
 - Feature: `dose-log`
 - Specification: `.sdd/features/dose-log/SPEC.md` v0.1.0 — `APPROVED & LOCKED`
 - Context: `.sdd/features/dose-log/CONTEXT.md` — `APPROVED`
 - Dependencies: `medicine-inventory` — `READY`; `api-key-auth` — `READY`
-- Architecture Profile: `.sdd/architecture-profile.md` v1.0.0 — header `APPROVED`; Cloudinary/Multer bindings `APPROVED`; packages installed and exact profile commands PASS on 2026-11-27
+- Architecture Profile: `.sdd/architecture-profile.md` v1.0.0 — header `APPROVED`; binding Cloudinary/Multer `APPROVED`; package đã cài và exact profile commands PASS ngày 2026-11-27
 - Methodology Depth: FORMAL
 - Risk posture: high
 - Decision owner: Human project owner — Bin
-- High-risk review route: Human review before execution for persistence/idempotency consistency, protected multipart boundary, permanent health-image retention, Cloudinary compensation and safe error mapping; post-code security review before delivery.
+- High-risk review route: Human review trước execution về tính nhất quán persistence/idempotency, protected multipart boundary, giữ ảnh sức khỏe vĩnh viễn, compensation Cloudinary và ánh xạ lỗi an toàn; post-code security review trước delivery.
 
-## 1. Architectural Approach
+## 1. Hướng tiếp cận kiến trúc
 
-Use Clean Architecture with a narrow dose-log application service. Express/Multer handles the multipart boundary in `src/interface/http`; Zod validates non-file fields; a dose-log usecase coordinates the existing medicine inventory port, a dose-log repository port, and a Cloudinary media port. Mongoose persistence and the Cloudinary SDK live behind infrastructure adapters. The composition root mounts the dose-log routes under the existing `/api` boundary after the existing API-key guard.
+Dùng Clean Architecture với một dose-log application service hẹp. Express/Multer xử lý multipart boundary trong `src/interface/http`; Zod validate các trường không phải file; usecase dose-log điều phối port medicine inventory hiện có, port dose-log repository và port Cloudinary media. Persistence Mongoose và Cloudinary SDK nằm sau các infrastructure adapter. Composition root mount các route dose-log dưới boundary `/api` hiện có, sau API-key guard hiện có.
 
-Keep the frozen `alarm-occurrence-confirmation-v1` contract and the existing `confirm-medicine-taken` signature and result unchanged. Use T001 `MedicineDoseReader` only to check medicine existence before upload. Add a narrow internal inventory deduction usecase and port returning `{ status: 'applied', pillsDeducted: number } | { status: 'duplicate' }`. The existing confirmation usecase delegates to the same deduction logic and maps the result back to its existing outcome shape.
+Giữ nguyên contract `alarm-occurrence-confirmation-v1` đã frozen, cùng chữ ký và kết quả `confirm-medicine-taken` hiện có. Chỉ dùng `MedicineDoseReader` của T001 để kiểm tra medicine tồn tại trước upload. Thêm một usecase và port trừ tồn kho inventory nội bộ hẹp, trả về `{ status: 'applied', pillsDeducted: number } | { status: 'duplicate' }`. Usecase xác nhận hiện có ủy quyền cho cùng logic trừ tồn và ánh xạ kết quả trở lại đúng hình dạng kết quả hiện có.
 
-Validate the request and image, then pre-check `findByAlarmOccurrenceId`: return the original log for the same medicine or 409 for a different medicine. If no log exists, check that the medicine exists (404 if missing), upload to Cloudinary, then call internal inventory deduction. Persist the immutable log amount from `pillsDeducted`, not from the pre-upload lookup or request. On `duplicate`, re-read the log once and clean up the newly uploaded image best-effort. If no log exists, return 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG`. On deduction or persistence failure, clean up the new image best-effort; on an occurrence unique-index race, re-read the winner and return it only for the same medicine, return 409 for another medicine, or return a safe error if no winner is found. Cleanup does not undo committed inventory deduction.
+Validate request và ảnh, sau đó resolve định danh occurrence: dùng `alarmOccurrenceId` do caller cung cấp khi có, ngược lại sinh key `manual-<uuid>` phía server cho luồng thủ công "Uống ngay" (SPEC v0.2.0). Pre-check `findByAlarmOccurrenceId`: trả log gốc cho cùng medicine hoặc 409 cho medicine khác. Nếu chưa có log, kiểm tra medicine tồn tại (404 nếu thiếu), upload Cloudinary, rồi gọi trừ tồn kho inventory nội bộ. Persist lượng của log bất biến từ `pillsDeducted`, không từ lượt tra cứu trước upload hay từ request. Với `duplicate`, đọc lại log một lần và cleanup ảnh vừa upload theo best-effort. Nếu không có log, trả 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG`. Khi trừ tồn hoặc persist thất bại, cleanup ảnh mới theo best-effort; khi có race trên unique index của occurrence, đọc lại bản thắng và chỉ trả nó cho cùng medicine, trả 409 cho medicine khác, hoặc trả lỗi an toàn nếu không tìm thấy bản thắng. Cleanup không hoàn tác khoản trừ tồn kho đã commit.
 
-Daily summary is derived from immutable dose logs only: `takenCount` counts logs and `totalPillsTaken` sums their fixed pill amounts in the `Asia/Ho_Chi_Minh` calendar day. No expected-dose denominator or completion ratio is added.
+Bản tổng hợp ngày chỉ được phái sinh từ dose log bất biến: `takenCount` đếm log và `totalPillsTaken` cộng fixed pill amount của chúng trong ngày lịch `Asia/Ho_Chi_Minh`. Không thêm mẫu số số liều kỳ vọng hay tỷ lệ hoàn thành.
 
-## 2. Architecture Profile Reference and Evidence
+## 2. Tham chiếu hồ sơ kiến trúc và bằng chứng
 
 - Runtime/language/package manager: Node.js v22.21.1 / TypeScript / npm — APPROVED.
 - HTTP: Express — APPROVED.
-- Persistence: MongoDB Atlas + Mongoose — APPROVED; no live DB connection or migration is implied by this Plan.
+- Persistence: MongoDB Atlas + Mongoose — APPROVED; Plan này không ngụ ý kết nối DB thật hay migration.
 - Validation/test/lint: Zod / Vitest / ESLint — APPROVED.
-- Media: Cloudinary Node.js SDK `cloudinary` — APPROVED; manifest range `^2.11.0`, lockfile resolves installed version.
-- Multipart: Multer `multer` — APPROVED; manifest range `^2.5.0`, lockfile resolves installed version; `@types/multer` dev range `^2.3.0`.
+- Media: Cloudinary Node.js SDK `cloudinary` — APPROVED; manifest range `^2.11.0`, lockfile resolve version đã cài.
+- Multipart: Multer `multer` — APPROVED; manifest range `^2.5.0`, lockfile resolve version đã cài; `@types/multer` dev range `^2.3.0`.
 - Exact approved verification commands: `npx tsc --noEmit`; `npx eslint .`; `npx vitest run --passWithNoTests`.
-- Observed installation evidence: `package.json` and `package-lock.json` include `cloudinary`, `multer`, and `@types/multer`.
-- Observed validation on 2026-11-27 after installation: all three exact commands exited 0; Vitest discovered 4 files and passed 24 tests. This is repository-level baseline verification, not yet dose-log feature behavior evidence.
-- Build: N/A; no build/deployment target is in scope.
+- Bằng chứng cài đặt quan sát được: `package.json` và `package-lock.json` có `cloudinary`, `multer`, và `@types/multer`.
+- Kiểm chứng quan sát ngày 2026-11-27 sau khi cài: cả ba exact command thoát 0; Vitest phát hiện 4 file và PASS 24 test. Đây là kiểm chứng baseline cấp repository, chưa phải bằng chứng hành vi của feature dose-log.
+- Build: N/A; không có mục tiêu build/deploy trong scope.
 
-## 3. REQ-to-Component Mapping
+## 3. Ánh xạ REQ sang Component
 
-| Requirement | Plan component | Layer/path | Responsibility / evidence |
+| Yêu cầu | Component trong Plan | Layer/đường dẫn | Trách nhiệm / bằng chứng |
 | :--- | :--- | :--- | :--- |
-| REQ-001 | Existing API-key guard + dose-log router | interface/shared; `src/shared/app.ts`, `src/interface/http/dose-log-routes.ts` | Mount under protected `/api`; auth remains before feature handlers. |
-| REQ-002 | Create-dose-log usecase + repository/media ports | usecase/domain/infra | Persist immutable log with resolved fixed dose and Cloudinary HTTPS URL. |
-| REQ-003 | Multer boundary + image validator | interface; `src/interface/http/dose-log-upload.ts`, `src/interface/http/dose-log-schemas.ts` | Enforce one file, 5 MB cap and JPEG/PNG/WebP content validation; reject before side effects. |
-| REQ-004 | Medicine lookup/confirm capability | usecase/interface integration | Verify medicine existence before upload (404 if absent); use the dose reported by successful internal deduction; no direct DB access from interface. |
-| REQ-005 | Occurrence lookup/unique persistence + inventory idempotency | usecase/infra | Same medicine duplicate returns first log before upload; different medicine conflict 409; no second deduction. |
-| REQ-006 | Cloudinary media port + create workflow | infra/usecase | Upload to approved folder; on subsequent failure best-effort destroy by `public_id`; do not imply rollback of committed inventory. |
-| REQ-007 | History query usecase/repository | usecase/infra/interface | Read-only log history response; no mutation route. |
-| REQ-008 | Daily summary query | usecase/infra | Aggregate `takenCount` and `totalPillsTaken` by medicine and local date; explicit strict date or current local date. |
-| REQ-009 | Safe error mapper | interface/shared | Exact ENG-02 shape and safe status mapping; no provider details, credentials, raw multipart data or stack traces. |
-| NFR-001 | Occurrence coordination | usecase/infra | At-most-once inventory deduction and original-log replay under duplicate/concurrent requests. |
-| NFR-002 | Fixed-dose source mapping | usecase | Store and deduct the fixed medicine `pillsPerDose`, never request override. |
-| NFR-003 | Upload validation | interface | One supported image ≤5 MB; invalid inputs cause no upload, log or deduction. |
-| NFR-004 | Daily date conversion/query | usecase/infra | `Asia/Ho_Chi_Minh`; strict `YYYY-MM-DD`; reject invalid dates. |
-| NFR-005 | Cloudinary lifecycle | infra | Permanent retention/no TTL; only best-effort compensating deletion on failed create flow. |
-| NFR-006 | Error/log boundary | interface/infra | Secrets and provider/internal details are not exposed. |
-| NFR-007 | Coordination semantics | usecase | Document compensation limitations and residual consistency risk; no distributed atomicity claim. |
+| REQ-001 | API-key guard hiện có + dose-log router | interface/shared; `src/shared/app.ts`, `src/interface/http/dose-log-routes.ts` | Mount dưới `/api` được bảo vệ; auth vẫn đứng trước các handler của feature. |
+| REQ-002 | Usecase create-dose-log + repository/media port | usecase/domain/infra | Persist log bất biến với fixed dose đã resolve và HTTPS URL của Cloudinary. |
+| REQ-003 | Multer boundary + image validator | interface; `src/interface/http/dose-log-upload.ts`, `src/interface/http/dose-log-schemas.ts` | Thực thi đúng một file, giới hạn 5 MB và kiểm tra nội dung JPEG/PNG/WebP; từ chối trước side effect. |
+| REQ-004 | Khả năng lookup/confirm medicine | usecase/interface integration | Kiểm tra medicine tồn tại trước upload (404 nếu vắng); dùng liều do khoản trừ tồn nội bộ thành công báo về; interface không truy cập DB trực tiếp. |
+| REQ-005 | Lookup occurrence/persist duy nhất + idempotency inventory | usecase/infra | Duplicate cùng medicine trả log đầu tiên trước upload; conflict khác medicine 409; không trừ lần hai. |
+| REQ-006 | Cloudinary media port + create workflow | infra/usecase | Upload vào folder đã approved; khi thất bại sau đó thì destroy best-effort bằng `public_id`; không ngụ ý rollback inventory đã commit. |
+| REQ-007 | Usecase/repository truy vấn lịch sử | usecase/infra/interface | Response lịch sử log chỉ đọc; không có route thay đổi. |
+| REQ-008 | Truy vấn bản tổng hợp ngày | usecase/infra | Tổng hợp `takenCount` và `totalPillsTaken` theo medicine và ngày địa phương; ngày tường minh nghiêm ngặt hoặc ngày địa phương hiện tại. |
+| REQ-009 | Safe error mapper | interface/shared | Đúng hình dạng ENG-02 và ánh xạ status an toàn; không provider details, credentials, dữ liệu multipart thô hay stack traces. |
+| NFR-001 | Điều phối occurrence | usecase/infra | Trừ tồn kho tối đa một lần và replay log gốc dưới request duplicate/đồng thời. |
+| NFR-002 | Ánh xạ nguồn fixed-dose | usecase | Lưu và trừ fixed `pillsPerDose` của medicine, không bao giờ cho request override. |
+| NFR-003 | Validation upload | interface | Một ảnh được hỗ trợ ≤5 MB; input không hợp lệ không gây upload, log hay trừ tồn. |
+| NFR-004 | Chuyển đổi/truy vấn ngày | usecase/infra | `Asia/Ho_Chi_Minh`; `YYYY-MM-DD` nghiêm ngặt; từ chối ngày không hợp lệ. |
+| NFR-005 | Vòng đời Cloudinary | infra | Giữ vĩnh viễn/không TTL; chỉ xóa bù best-effort khi luồng create thất bại. |
+| NFR-006 | Boundary lỗi/log | interface/infra | Secret và provider/internal detail không bị lộ. |
+| NFR-007 | Ngữ nghĩa phối hợp | usecase | Ghi rõ giới hạn compensation và rủi ro nhất quán còn lại; không tuyên bố atomicity phân tán. |
 
-## 4. Components and File Ownership
+## 4. Component và quyền sở hữu file
 
-These are proposed ownership boundaries for later task decomposition, not permission to execute now. Existing file layout must be rechecked before `/sdd-tasks`; avoid adding files where a nearby module can own a real responsibility without exceeding the approved 200-line source limit.
+Đây là các ranh giới ownership đề xuất cho phân rã task về sau, không phải quyền thực thi ngay. Bố cục file hiện có phải được kiểm tra lại trước `/sdd-tasks`; tránh thêm file khi một module gần đó có thể đảm nhận trách nhiệm thực sự mà không vượt giới hạn source 200 dòng đã approved.
 
-### Interface
+### Giao diện
 
-- `src/interface/http/dose-log-routes.ts` — POST and read-only history/daily-summary routes under `/api/dose-logs`; no database access.
-- `src/interface/http/dose-log-controller.ts` — request-to-usecase mapping and response serialization.
-- `src/interface/http/dose-log-schemas.ts` — Zod validation for fields and strict date query.
-- `src/interface/http/dose-log-upload.ts` — Multer configuration and supported image validation, bounded to one file and 5 MB.
-- Existing safe error-mapping boundary — map dose-log failures to ENG-02 without revealing provider detail.
+- `src/interface/http/dose-log-routes.ts` — route POST và lịch sử/bản tổng hợp ngày chỉ đọc dưới `/api/dose-logs`; không truy cập database.
+- `src/interface/http/dose-log-controller.ts` — ánh xạ request sang usecase và serialize response.
+- `src/interface/http/dose-log-schemas.ts` — validation Zod cho các trường và query ngày nghiêm ngặt.
+- `src/interface/http/dose-log-upload.ts` — cấu hình Multer và validate ảnh được hỗ trợ, giới hạn một file và 5 MB.
+- Boundary ánh xạ lỗi an toàn hiện có — ánh xạ lỗi dose-log sang ENG-02 mà không tiết lộ provider detail.
 
 ### Usecase/domain
 
-- `src/usecase/create-dose-log.ts` — occurrence replay/conflict, existence check, upload, internal deduction, persistence and compensation.
-- `src/usecase/deduct-medicine-dose.ts` — internal inventory deduction; `src/usecase/confirm-medicine-taken.ts` delegates without changing its signature or result. The T004 boundary in TASKS lists the port, adapter and composition paths.
-- `src/usecase/list-dose-logs.ts` — immutable history query.
-- `src/usecase/get-daily-dose-summary.ts` — per-medicine `takenCount` and `totalPillsTaken` aggregation by local date.
-- `src/usecase/dose-log-repository.ts` — port for occurrence lookup, create and read operations.
-- `src/usecase/dose-log-media.ts` — port for upload and best-effort deletion, if consistent with existing port conventions.
-- `src/domain/dose-log.ts` — immutable dose-log value/entity only if domain rules justify a distinct domain boundary; no framework dependencies.
+- `src/usecase/create-dose-log.ts` — replay/conflict occurrence, kiểm tra tồn tại, upload, trừ tồn nội bộ, persist và compensation.
+- `src/usecase/deduct-medicine-dose.ts` — trừ tồn kho inventory nội bộ; `src/usecase/confirm-medicine-taken.ts` ủy quyền mà không đổi chữ ký hay kết quả. Boundary T004 trong TASKS liệt kê port, adapter và các đường dẫn composition.
+- `src/usecase/list-dose-logs.ts` — truy vấn lịch sử bất biến.
+- `src/usecase/get-daily-dose-summary.ts` — tổng hợp `takenCount` và `totalPillsTaken` theo medicine và ngày địa phương.
+- `src/usecase/dose-log-repository.ts` — port cho lookup occurrence, thao tác create và read.
+- `src/usecase/dose-log-media.ts` — port cho upload và xóa best-effort, nếu nhất quán với quy ước port hiện có.
+- `src/domain/dose-log.ts` — value/entity dose-log bất biến chỉ khi quy tắc domain biện minh cho một domain boundary riêng; không phụ thuộc framework.
 
-### Infrastructure/shared
+### Hạ tầng/shared
 
-- `src/infra/mongodb/dose-log-model.ts` and `src/infra/mongodb/mongoose-dose-log-repository.ts` — immutable log persistence and occurrence uniqueness.
-- `src/infra/cloudinary/cloudinary-dose-log-media.ts` — Cloudinary upload/destroy adapter using runtime secrets; never log them.
-- `src/shared/dose-log-composition.ts` — composition of ports/usecases/controllers if needed by the current composition pattern.
-- `src/shared/app.ts` — mount feature router without weakening auth order; only changed through an approved integration task.
-- `.env.example` — replace existing non-empty API_KEY placeholder with blank and add blank Cloudinary placeholders in an approved configuration task; do not expose or copy the current value.
+- `src/infra/mongodb/dose-log-model.ts` và `src/infra/mongodb/mongoose-dose-log-repository.ts` — persist log bất biến và tính duy nhất occurrence.
+- `src/infra/cloudinary/cloudinary-dose-log-media.ts` — adapter upload/destroy Cloudinary dùng runtime secrets; không bao giờ log chúng.
+- `src/shared/dose-log-composition.ts` — composition port/usecase/controller nếu mẫu composition hiện tại cần.
+- `src/shared/app.ts` — mount router của feature mà không làm yếu thứ tự auth; chỉ thay đổi qua một integration task đã approved.
+- `.env.example` — thay placeholder `API_KEY` không rỗng hiện có bằng giá trị rỗng và thêm placeholder Cloudinary rỗng trong một task configuration được approved; không tiết lộ hay copy giá trị hiện tại.
 
-### Tests
+### Kiểm thử
 
-- `tests/interface/http/dose-log-routes.test.ts` — protected mount, multipart errors, status/error contract.
-- `tests/usecase/create-dose-log.test.ts` — fixed dose, duplicate replay/conflict, no side effects for invalid/missing medicine, compensation branches.
-- `tests/usecase/dose-log-summary.test.ts` — local-day boundaries, `takenCount`, `totalPillsTaken`, invalid dates.
-- `tests/infra/cloudinary-dose-log-media.test.ts` — adapter behavior with test-local port doubles if existing conventions allow; do not call live Cloudinary.
-- No live Atlas/Cloudinary calls in unit tests; any external integration test requires separate approved environment and checkpoint.
+- `tests/interface/http/dose-log-routes.test.ts` — mount được bảo vệ, lỗi multipart, contract status/error.
+- `tests/usecase/create-dose-log.test.ts` — fixed dose, replay/conflict duplicate, không side effect với medicine không hợp lệ/thiếu, các nhánh compensation.
+- `tests/usecase/dose-log-summary.test.ts` — ranh giới ngày địa phương, `takenCount`, `totalPillsTaken`, ngày không hợp lệ.
+- `tests/infra/cloudinary-dose-log-media.test.ts` — hành vi adapter với port double cục bộ của test nếu quy ước hiện có cho phép; không gọi Cloudinary thật.
+- Không gọi Atlas/Cloudinary thật trong unit test; mọi integration test bên ngoài cần môi trường và checkpoint được approved riêng.
 
-## 5. Data Flow and State Changes
+## 5. Luồng dữ liệu và thay đổi trạng thái
 
-### Protected request routing — REQ-001
+### Định tuyến request được bảo vệ — REQ-001
 
-1. Express receives request under `/api`.
-2. Existing API-key middleware authenticates before dose-log route handling.
-3. Dose-log adapter validates and dispatches; unauthenticated request exits via existing 401 mapping.
+1. Express nhận request dưới `/api`.
+2. API-key middleware hiện có xác thực trước khi xử lý route dose-log.
+3. Adapter dose-log validate và dispatch; request chưa xác thực thoát qua ánh xạ 401 hiện có.
 
-State category: permission/security and shared/public API contract. Existing Human checkpoint covers protected API scope; integration changes still need a task-specific checkpoint before execution.
+Nhóm trạng thái: permission/security và shared/public API contract. Human checkpoint hiện có bao phủ protected API scope; thay đổi integration vẫn cần checkpoint riêng theo task trước execution.
 
-### Create new dose log — REQ-002–REQ-006, NFR-001–NFR-003, NFR-005, NFR-007
+### Tạo dose log mới — REQ-002–REQ-006, NFR-001–NFR-003, NFR-005, NFR-007
 
-1. Validate required fields, ISO-8601 `takenAt`, exactly one bounded image, and actual supported image type before external effects.
-2. Check `DoseLogRepository.findByAlarmOccurrenceId(alarmOccurrenceId)`: return the existing same-medicine log immediately; return 409 for a different medicine. For concurrent requests, the unique occurrence index arbitrates the final write.
-3. Use T001 `MedicineDoseReader` only to verify existence; return 404 before upload if missing. Do not use this read as the dose snapshot.
-4. Upload a new image to Cloudinary folder `medicine-reminder/dose-logs` and retain its HTTPS `secure_url` and `public_id` for compensation in process state.
-5. Invoke the internal inventory deduction port. Read the current `Medicine.dose` inside the existing idempotent deduction transaction and capture the dose used by the successful transaction attempt. Return `{ status: 'applied', pillsDeducted }` only on `applied`; a duplicate carries no dose. This amount is the fixed dose used by deduction, not the net stock change when inventory clamps to zero.
-6. On `applied`, persist `pillsDeducted` as the log's fixed-dose amount (`pillsTaken` in the existing repository shape). On `duplicate`, re-read the DoseLog once and clean up the new image best-effort, including if the lookup fails. Return the same-medicine log, 409 for another medicine, or 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG` if absent.
-7. On persistence failure after upload, best-effort destroy only this newly uploaded image. If the failure is the unique `alarmOccurrenceId` race, re-read the winning DoseLog and return it when the medicine matches, or 409 when it differs. Other deduction/persistence failures return sanitized ENG-02; cleanup does not revert committed inventory.
-8. On success, return the created immutable record with `photoUrl`.
+1. Validate trường bắt buộc, `takenAt` ISO-8601, đúng một ảnh trong giới hạn, và loại ảnh được hỗ trợ thực tế trước side effect bên ngoài.
+2. Kiểm tra `DoseLogRepository.findByAlarmOccurrenceId(alarmOccurrenceId)`: trả ngay log cùng medicine đã có; trả 409 cho medicine khác. Với request đồng thời, unique occurrence index phân xử lần ghi cuối cùng.
+3. Chỉ dùng `MedicineDoseReader` của T001 để kiểm tra tồn tại; trả 404 trước upload nếu thiếu. Không dùng lượt đọc này làm snapshot liều.
+4. Upload ảnh mới vào Cloudinary folder `medicine-reminder/dose-logs` và giữ HTTPS `secure_url` cùng `public_id` của nó trong process state để compensation.
+5. Gọi port trừ tồn kho inventory nội bộ. Đọc `Medicine.dose` hiện tại bên trong transaction trừ tồn idempotent hiện có và ghi lại liều được lần thử transaction thành công dùng. Chỉ trả `{ status: 'applied', pillsDeducted }` khi `applied`; duplicate không mang liều. Lượng này là fixed dose dùng khi trừ tồn, không phải biến động tồn kho ròng khi inventory kẹp về 0.
+6. Khi `applied`, persist `pillsDeducted` làm lượng fixed-dose của log (`pillsTaken` trong hình dạng persistence hiện có). Khi `duplicate`, đọc lại DoseLog một lần và cleanup ảnh mới best-effort, kể cả khi lookup thất bại. Trả log cùng medicine, 409 cho medicine khác, hoặc 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG` nếu vắng.
+7. Khi persist thất bại sau upload, chỉ destroy best-effort đúng ảnh vừa upload này. Nếu thất bại là race trên `alarmOccurrenceId` unique, đọc lại DoseLog thắng và trả nó khi medicine khớp, hoặc 409 khi khác. Các lỗi trừ tồn/persist khác trả ENG-02 đã làm sạch; cleanup không hoàn tác inventory đã commit.
+8. Khi thành công, trả bản ghi bất biến vừa tạo cùng `photoUrl`.
 
-State category: persistence/business-data mutation + permission/security/runtime configuration + shared/public API contract + external irreversible side effect. Human checkpoint required before execution. No live database or Cloudinary action is authorized by this Plan.
+Nhóm trạng thái: persistence/business-data mutation + permission/security/runtime configuration + shared/public API contract + external irreversible side effect. Cần Human checkpoint trước execution. Plan này không cho phép thao tác database hay Cloudinary thật nào.
 
-### Read history and daily summary — REQ-007–REQ-009, NFR-004, NFR-006
+### Đọc lịch sử và bản tổng hợp ngày — REQ-007–REQ-009, NFR-004, NFR-006
 
-1. Authenticate through existing `/api` guard.
-2. History returns persisted immutable logs only.
-3. Summary parses strict optional `date`; absent date means current calendar date in `Asia/Ho_Chi_Minh`.
-4. Group logs by medicine and local day; return count and fixed-pill sum only. No schedule denominator.
-5. Map errors through ENG-02.
+1. Xác thực qua `/api` guard hiện có.
+2. Lịch sử chỉ trả các log bất biến đã persist.
+3. Bản tổng hợp parse `date` tùy chọn nghiêm ngặt; không có ngày nghĩa là ngày lịch hiện tại theo `Asia/Ho_Chi_Minh`.
+4. Nhóm log theo medicine và ngày địa phương; chỉ trả số đếm và tổng viên cố định. Không mẫu số theo lịch.
+5. Ánh xạ lỗi qua ENG-02.
 
-State category: none for read-only queries; public response contract is part of dose-log API and requires review. No external side effect.
+Nhóm trạng thái: không có với truy vấn chỉ đọc; public response contract là một phần của API dose-log và cần review. Không external side effect.
 
-### Runtime config template — REQ-002/NFR-006
+### Cấu hình runtime mẫu — REQ-002/NFR-006
 
-Use `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` from runtime environment. `.env.example` values must be blank placeholders; correct the existing non-empty API_KEY sample only in an authorized config task. No secret is added to source control.
+Dùng `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` từ runtime environment. Giá trị trong `.env.example` phải là placeholder rỗng; chỉ sửa mẫu API_KEY không rỗng hiện có trong một task configuration được approved. Không secret nào được thêm vào source control.
 
-State category: runtime configuration + security. Human checkpoint required before config change.
+Nhóm trạng thái: runtime configuration + security. Cần Human checkpoint trước khi đổi config.
 
-## 6. Shared-contract Impact
+## 6. Tác động lên shared contract
 
-- Existing contract: `alarm-occurrence-confirmation-v1` v1.0.0 — `FROZEN`.
-- Producer: Alarm feature; consumer: medicine-inventory `ConfirmTakenUseCase`.
+- Contract hiện có: `alarm-occurrence-confirmation-v1` v1.0.0 — `FROZEN`.
+- Producer: feature Alarm; consumer: `ConfirmTakenUseCase` của medicine-inventory.
 - Owner: Human project owner — Bin.
-- Shape: stable `alarm-occurrence-id`; duplicate confirmation does not deduct stock a second time; contract excludes schedule/doses-per-day.
-- Dose-log consumes this behavior and does not mutate the frozen contract. Its own `takenCount`/`totalPillsTaken` response is feature-local.
-- Compatibility: Bin approved a narrow internal inventory deduction result reporting the fixed dose used by the successful deduction. Keep `confirm-medicine-taken` input/output and the frozen occurrence behavior unchanged; no schema or public API change. The `duplicate` result provides neither a dose nor an owner, so preserve the second lookup, cleanup and 409 behavior. `/sdd-sync: N/A` while the frozen contract remains unchanged.
-- Sync-back owner: Human project owner/contract owner; `/sdd-sync` N/A if no shared shape/semantics change.
+- Hình dạng: `alarm-occurrence-id` ổn định; xác nhận duplicate không trừ tồn lần hai; contract loại trừ schedule/doses-per-day.
+- Dose-log tiêu thụ hành vi này và không thay đổi contract đã frozen. Response `takenCount`/`totalPillsTaken` của riêng nó là feature-local.
+- Tương thích: Bin đã approve một kết quả trừ tồn kho inventory nội bộ hẹp, báo fixed dose được khoản trừ thành công dùng. Giữ nguyên input/output `confirm-medicine-taken` và hành vi occurrence đã frozen; không đổi schema hay public API. Kết quả `duplicate` không cung cấp liều lẫn owner, nên giữ lượt tra cứu thứ hai, cleanup và hành vi 409. `/sdd-sync: N/A` khi contract đã frozen không đổi.
+- Chủ sở hữu đồng bộ ngược: Human project owner/contract owner; `/sdd-sync` N/A nếu không có thay đổi hình dạng/ngữ nghĩa dùng chung.
 
-## 7. Consistency Map
+## 7. Bản đồ nhất quán
 
-| Requirement | Plan component | Expected task | Exact approved command | Test/trace evidence | Sync/post-code trigger |
+| Yêu cầu | Component trong Plan | Task dự kiến | Exact approved command | Bằng chứng test/trace | Kích hoạt sync/post-code |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| REQ-001 | Existing API guard + route composition | Mount protected routes | `npx tsc --noEmit`; `npx eslint .`; `npx vitest run --passWithNoTests` | Auth failure blocks route; ENG-02 401 contract | Trace; sync N/A; post-code security review |
-| REQ-002 | Create usecase, repository/media ports | Persist immutable log and config names | Same three commands | Log fields, fixed dose, secure_url, no secret | Trace; sync if contract changes; post-code review |
-| REQ-003 | Multer upload boundary | Validate exactly one image ≤5 MB | Same three commands | Missing/multiple/type/size/content cases have no side effects | Trace; security review |
-| REQ-004 | Medicine lookup integration | Existence check / internal deduction result | Same three commands | Unknown medicine before upload; a dose edit during upload does not cause a mismatch; no request override | Trace; `/sdd-sync` if inventory contract needed |
-| REQ-005 | Occurrence repository + inventory port | Replay/conflict/concurrency | Same three commands | Same-medicine replay; cross-medicine 409; concurrent duplicate test | Trace; sync only if frozen contract mutation authorized; post-code review |
-| REQ-006 | Cloudinary adapter + coordinator | Upload/compensation | Same three commands | Upload failure, DB failure, deduction failure, destroy best-effort; explicitly test committed-deduction uncertainty | Trace; audit/security; post-code review |
-| REQ-007 | History usecase/repository | Read-only history | Same three commands | Persisted fields and no mutation endpoints | Trace; post-code review |
-| REQ-008 | Summary usecase/repository | Local-date descriptive aggregation | Same three commands | TZ boundary, date validation, count/sum | Trace; sync N/A; post-code review |
-| REQ-009 | Shared error mapper | ENG-02 safe failures | Same three commands | Exact field set; no credentials/provider/stack/file content | Security audit and post-code review |
-| NFR-001–NFR-007 | Usecase/repository/media boundaries | Integration and invariant tasks | Same three commands | Duplicate/concurrency/compensation/security tests | Trace, sync decision, post-code review |
+| REQ-001 | API guard hiện có + route composition | Mount route được bảo vệ | `npx tsc --noEmit`; `npx eslint .`; `npx vitest run --passWithNoTests` | Auth thất bại chặn route; contract 401 ENG-02 | Trace; sync N/A; post-code security review |
+| REQ-002 | Usecase create, repository/media port | Persist log bất biến và tên config | Cùng ba command | Trường log, fixed dose, secure_url, không secret | Trace; sync nếu contract đổi; post-code review |
+| REQ-003 | Multer upload boundary | Validate đúng một ảnh ≤5 MB | Cùng ba command | Các ca thiếu/nhiều/loại/kích thước/nội dung không side effect | Trace; security review |
+| REQ-004 | Integration lookup medicine | Kiểm tra tồn tại / kết quả trừ tồn nội bộ | Cùng ba command | Medicine không tồn tại trước upload; sửa liều trong lúc upload không gây lệch; không request override | Trace; `/sdd-sync` nếu cần contract inventory |
+| REQ-005 | Occurrence repository + inventory port | Replay/conflict/concurrency | Cùng ba command | Replay cùng medicine; 409 khác medicine; test duplicate đồng thời | Trace; sync chỉ khi thay đổi frozen contract được cho phép; post-code review |
+| REQ-006 | Cloudinary adapter + coordinator | Upload/compensation | Cùng ba command | Upload lỗi, DB lỗi, trừ tồn lỗi, destroy best-effort; test rõ tính không chắc chắn khi deduction đã commit | Trace; audit/security; post-code review |
+| REQ-007 | Usecase/repository lịch sử | Lịch sử chỉ đọc | Cùng ba command | Trường đã persist và không endpoint thay đổi | Trace; post-code review |
+| REQ-008 | Usecase/repository tổng hợp | Tổng hợp mô tả theo ngày địa phương | Cùng ba command | Ranh giới TZ, validation ngày, count/sum | Trace; sync N/A; post-code review |
+| REQ-009 | Shared error mapper | Lỗi an toàn ENG-02 | Cùng ba command | Đúng bộ trường; không credentials/provider/stack/nội dung file | Security audit và post-code review |
+| NFR-001–NFR-007 | Boundary usecase/repository/media | Task integration và bất biến | Cùng ba command | Test duplicate/concurrency/compensation/security | Trace, quyết định sync, post-code review |
 
-The commands are approved and installation has been verified in the repository, but feature tests do not yet exist; passing baseline tests is not evidence of dose-log behavior.
+Các command đã approved và việc cài đặt đã được kiểm chứng trong repository, nhưng test của feature chưa tồn tại; baseline test PASS không phải bằng chứng hành vi dose-log.
 
-## 8. Dependencies and Implementation Order
+## 8. Phụ thuộc và thứ tự triển khai
 
-1. **Dependency baseline task (first):** confirm existing install evidence for `cloudinary`, `multer`, `@types/multer`; run the exact approved commands and record results. No further install is needed unless manifest/lockfile drift is detected; no package versions are guessed.
-2. **Ports and integration contract task:** inspect existing inventory public usecase/port. Provide a narrowly scoped read/consume integration that returns medicine fixed dose without changing frozen occurrence semantics. Stop for Human contract review if the existing boundary cannot satisfy SPEC.
-3. **Persistence and usecase task:** add immutable DoseLog model/repository and occurrence association/duplicate handling. Preserve the approved order: occurrence check, medicine check, image upload, idempotent inventory deduction, then DoseLog persistence; do not claim cross-system atomicity.
-4. **Cloudinary/upload task:** implement media adapter and Multer boundary with file limits/type checks and best-effort cleanup.
-5. **HTTP/composition task:** expose authenticated POST/history/summary under `/api`; retain existing auth order and ENG-02 mapper.
-6. **Tests task:** add unit/composition tests, synthetic files only, no real secrets/external calls.
-7. **Validation task:** run exact approved typecheck/lint/test commands and verify Vitest discovers feature tests.
-8. **Trace/sync/post-code task:** trace all REQs/NFRs; record `/sdd-sync` decision; obtain Human security review before delivery completion.
+1. **Task baseline dependency (đầu tiên):** xác nhận bằng chứng cài đặt hiện có cho `cloudinary`, `multer`, `@types/multer`; chạy các exact approved command và ghi kết quả. Không cần cài thêm trừ khi phát hiện manifest/lockfile drift; không đoán version package.
+2. **Task port và integration contract:** kiểm tra usecase/port public inventory hiện có. Cung cấp integration read/consume phạm vi hẹp trả fixed dose của medicine mà không đổi ngữ nghĩa occurrence đã frozen. Dừng để Human review contract nếu boundary hiện có không thỏa SPEC.
+3. **Task persistence và usecase:** thêm DoseLog model/repository bất biến và xử lý liên kết/duplicate occurrence. Giữ thứ tự đã approved: kiểm tra occurrence, kiểm tra medicine, upload ảnh, trừ tồn kho idempotent, rồi persist DoseLog; không tuyên bố atomicity xuyên hệ thống.
+4. **Task Cloudinary/upload:** triển khai media adapter và Multer boundary với giới hạn file/kiểm tra loại và cleanup best-effort.
+5. **Task HTTP/composition:** công bố POST/lịch sử/tổng hợp đã xác thực dưới `/api`; giữ thứ tự auth và mapper ENG-02 hiện có.
+6. **Task tests:** thêm unit/composition test, chỉ file tổng hợp, không secret/gọi bên ngoài thật.
+7. **Task validation:** chạy đúng các exact approved command typecheck/lint/test và xác nhận Vitest phát hiện test của feature.
+8. **Task trace/sync/post-code:** trace toàn bộ REQ/NFR; ghi quyết định `/sdd-sync`; lấy Human security review trước khi hoàn tất delivery.
 
-No dependency installation, code edit, database mutation, or live Cloudinary request is performed by creating this Plan.
+Việc tạo Plan này không thực hiện cài dependency, sửa code, thay đổi database hay gọi Cloudinary thật nào.
 
-## 9. Risks & Mitigations
+## 9. Rủi ro và biện pháp giảm thiểu
 
-| Risk | Impact | Mitigation |
+| Rủi ro | Impact | Giảm thiểu |
 | :--- | :--- | :--- |
-| Inventory deduction commits, then dose-log persistence fails | Inventory changes without a dose log; Cloudinary cleanup cannot undo it | Inspect current transaction/usecase result boundaries before tasks; preserve inventory idempotency; make failure visible and define recovery/handoff without claiming rollback. Human review required if consistency cannot be bounded. |
-| Concurrent duplicate occurrence requests | Duplicate images/logs or inconsistent 200/409 outcomes | Enforce unique occurrence association and check conflict before upload where possible; test concurrent attempts; do not rely on application-only precheck as the final uniqueness guard. |
-| Malicious or malformed multipart image | Unexpected content, memory/resource exhaustion, or unsafe stored file | Configure Multer limits for one file and 5 MB; validate actual content using approved/native mechanisms; reject before Cloudinary. Exact content validation library/mechanism must be confirmed in task design without adding unapproved packages. |
-| Permanent photo URL exposure | Sensitive health image may remain reachable indefinitely | Keep URL out of logs/errors, store only required URL, scope folder, review Cloudinary delivery/access settings before execution; do not claim private access unless verified. |
-| Stale `.env.example` contains non-empty API_KEY sample | Accidental disclosure or insecure copied credential | First applicable config task replaces it with blank `API_KEY=` and blank Cloudinary variables; never echo current value. |
-| Existing inventory port lacks fixed-dose lookup | Temptation to bypass Clean Architecture or alter frozen contract | Stop at integration boundary; request contract-owner decision rather than direct repository/DB access from interface or unapproved shared mutation. |
+| Khoản trừ tồn kho commit, rồi persist dose-log thất bại | Inventory thay đổi mà không có dose log; cleanup Cloudinary không hoàn tác được | Kiểm tra boundary transaction/kết quả usecase hiện tại trước các task; giữ idempotency inventory; làm lỗi hiển thị rõ và định nghĩa phục hồi/handoff mà không tuyên bố rollback. Cần Human review nếu nhất quán không thể giới hạn. |
+| Request occurrence duplicate đồng thời | Ảnh/log trùng hoặc kết quả 200/409 không nhất quán | Thực thi liên kết occurrence duy nhất và kiểm tra conflict trước upload khi có thể; test các lần thử đồng thời; không dựa vào precheck chỉ ở application làm chốt duy nhất cuối cùng. |
+| Ảnh multipart độc hại hoặc sai định dạng | Nội dung bất ngờ, cạn memory/tài nguyên, hoặc file lưu không an toàn | Cấu hình Multer limit một file và 5 MB; validate nội dung thực tế bằng cơ chế đã approved/native; từ chối trước Cloudinary. Library/cơ chế validate nội dung chính xác phải được xác nhận trong thiết kế task mà không thêm package chưa approved. |
+| Lộ URL ảnh vĩnh viễn | Ảnh sức khỏe nhạy cảm có thể còn truy cập được vô thời hạn | Giữ URL ngoài log/lỗi, chỉ lưu URL cần thiết, giới hạn folder, review cấu hình delivery/truy cập Cloudinary trước execution; không tuyên bố truy cập riêng tư trừ khi đã kiểm chứng. |
+| `.env.example` cũ chứa mẫu API_KEY không rỗng | Vô tình lộ hoặc copy credential không an toàn | Task config áp dụng đầu tiên thay nó bằng `API_KEY=` rỗng và biến Cloudinary rỗng; không bao giờ echo giá trị hiện tại. |
+| Port inventory hiện có thiếu lookup fixed-dose | Dễ bị cám dỗ bỏ qua Clean Architecture hoặc sửa contract đã frozen | Dừng tại integration boundary; yêu cầu quyết định từ contract owner thay vì truy cập repository/DB trực tiếp từ interface hay thay đổi dùng chung chưa approved. |
 
-## 10. Questions for Human reviewer
+## 10. Câu hỏi cho người đánh giá
 
-### Q1: Inventory deduction versus dose-log persistence ordering
-- **Disposition:** Bin's 2026-11-30 decision is recorded in the T004 checkpoint: pre-check DoseLog, verify medicine existence, upload, invoke internal idempotent deduction, then persist the fixed dose reported by `pillsDeducted`.
-- **Duplicate-without-log boundary:** If inventory returns `duplicate` and the second DoseLog lookup is still empty, best-effort delete the new image and return 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG`; do not persist blindly because the frozen contract does not identify the owner medicine.
-- **Race boundary:** If DoseLog persistence hits the unique occurrence index, delete the new image best-effort, re-read the winning log and return it only for the same medicine; return 409 when it differs.
-- **Residual consistency boundary:** If inventory deduction commits but DoseLog persistence fails without a winning log, best-effort Cloudinary deletion does not roll back inventory. No distributed atomicity is claimed.
+### Q1: Thứ tự trừ tồn kho inventory so với persist dose-log
+- **Disposition:** Quyết định ngày 2026-11-30 của Bin được ghi trong checkpoint T004: pre-check DoseLog, kiểm tra medicine tồn tại, upload, gọi trừ tồn idempotent nội bộ, rồi persist fixed dose do `pillsDeducted` báo về.
+- **Boundary duplicate không có log:** Nếu inventory trả `duplicate` và lượt tra cứu DoseLog thứ hai vẫn rỗng, xóa ảnh mới best-effort và trả 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG`; không persist mù vì contract đã frozen không xác định được medicine sở hữu.
+- **Boundary race:** Nếu persist DoseLog đụng unique occurrence index, xóa ảnh mới best-effort, đọc lại log thắng và chỉ trả nó cho cùng medicine; trả 409 khi khác.
+- **Boundary nhất quán còn lại:** Nếu khoản trừ tồn kho commit nhưng persist DoseLog thất bại mà không có log thắng, xóa Cloudinary best-effort không rollback inventory. Không tuyên bố atomicity phân tán.
 
-### Q2: Medicine fixed-dose lookup boundary
-- **Disposition:** Resolved in the approved Plan and implemented for T001 through `MedicineDoseReaderUseCase` and the inventory composition; dose-log must use this port/adapter and must not import the inventory Mongoose model directly.
-- **Guard:** If T004 requires any additional shared-contract behavior beyond this approved boundary, stop for Human/contract-owner review and `/sdd-sync`.
-### Q3: Permanent Cloudinary URL access
-- **Disposition:** Resolved by Human-approved Plan: use standard public Cloudinary image upload and retain HTTPS `secure_url`; no signed URL behavior is in MVP.
-- **Residual risk:** Actual operational account privacy/access settings have not been verified; do not claim private delivery.
-### Q4: Image content validation mechanism
-- **Disposition:** Resolved by Human-approved T003 scope: validate the declared MIME type against the JPEG/PNG/WebP magic-byte signatures using the implemented bounded upload boundary; no additional image-validation dependency is added.
-- **Residual risk:** Magic-byte checks establish signatures, not full image decodability; feature-specific adversarial coverage remains assigned to T007.
-## 11. Definition of Done
+### Q2: Boundary lookup fixed-dose của medicine
+- **Disposition:** Đã giải quyết trong Plan đã approved và triển khai cho T001 qua `MedicineDoseReaderUseCase` và composition inventory; dose-log phải dùng port/adapter này và không được import trực tiếp Mongoose model của inventory.
+- **Guard:** Nếu T004 cần bất kỳ hành vi shared-contract nào vượt boundary đã approved này, dừng để Human/contract-owner review và `/sdd-sync`.
+### Q3: Truy cập URL Cloudinary vĩnh viễn
+- **Disposition:** Đã giải quyết bởi Plan được Human approved: dùng upload ảnh Cloudinary public chuẩn và giữ HTTPS `secure_url`; không có hành vi signed URL trong MVP.
+- **Rủi ro còn lại:** Cấu hình riêng tư/truy cập thực tế của account vận hành chưa được kiểm chứng; không tuyên bố delivery riêng tư.
+### Q4: Cơ chế validate nội dung ảnh
+- **Disposition:** Đã giải quyết bởi scope T003 được Human approved: validate MIME khai báo so với chữ ký magic-byte JPEG/PNG/WebP dùng upload boundary có giới hạn đã triển khai; không thêm dependency validate ảnh nào.
+- **Rủi ro còn lại:** Kiểm tra magic-byte chỉ xác lập chữ ký, không xác nhận ảnh giải mã được hoàn toàn; phạm vi đối kháng đặc thù feature vẫn giao cho T007.
+## 11. Định nghĩa hoàn thành
 
-- [ ] FORMAL depth/high risk inherited; no deferred schedule, completion ratio, editing/deletion, TTL, or multi-user scope added.
-- [ ] Every REQ-001–REQ-009 and NFR-001–NFR-007 maps to a component, flow, and future task/test evidence.
-- [ ] Clean Architecture dependencies and concrete candidate paths are recorded; interface does not access DB directly.
-- [ ] Upload validation, permanent retention and compensation boundary are explicit without distributed atomicity claims.
-- [ ] Frozen `alarm-occurrence-confirmation-v1` remains unchanged; any required inventory contract change is gated to Human/contract-owner review.
-- [ ] State-change categories/checkpoints, consistency map, exact approved commands, sync and post-code triggers are explicit.
-- [ ] At least three risks and mitigations recorded.
-- [ ] Human questions and assumptions are explicit; Plan remains DRAFT pending Human review.
+- [ ] Kế thừa depth FORMAL/rủi ro cao; không thêm scope schedule, tỷ lệ hoàn thành, sửa/xóa, TTL hay multi-user đã hoãn.
+- [ ] Mọi REQ-001–REQ-009 và NFR-001–NFR-007 ánh xạ tới component, luồng và bằng chứng task/test tương lai.
+- [ ] Phụ thuộc Clean Architecture và các đường dẫn ứng viên cụ thể được ghi; interface không truy cập DB trực tiếp.
+- [ ] Validation upload, giữ vĩnh viễn và boundary compensation được nêu rõ mà không tuyên bố atomicity phân tán.
+- [ ] `alarm-occurrence-confirmation-v1` đã frozen giữ nguyên; mọi thay đổi contract inventory cần thiết đều phải qua Human/contract-owner review.
+- [ ] Nhóm trạng thái/checkpoint, consistency map, exact approved command, kích hoạt sync và post-code được nêu rõ.
+- [ ] Ghi ít nhất ba rủi ro và biện pháp giảm thiểu.
+- [ ] Câu hỏi và giả định cho Human được nêu rõ; Plan vẫn là DRAFT chờ Human review.
 
-## Change Impact Record — revised T004 scope
+## Bản ghi tác động thay đổi — revised T004 scope
 
-- **Change:** Bin approved the internal deduction result in place of the pre-upload snapshot. T004 now persists the fixed dose used at deduction time. The T004 checkpoint and exact file boundary are in TASKS.
-- **Impact:** Documentation only; no change to locked SPEC, public confirmation API or frozen contract. The old T004 preflight and review reports are historical. T001–T003 stay complete.
-- **Follow-up:** After implementation, run the same approved commands and refresh trace and post-code review. T007 covers a dose edit during upload, unchanged confirmation result, duplicates, race and compensation. `/sdd-sync: N/A` while the frozen contract remains unchanged.
+- **Change:** Bin approve kết quả trừ tồn nội bộ thay cho snapshot trước upload. T004 nay persist fixed dose được dùng tại thời điểm trừ tồn. Checkpoint T004 và boundary file chính xác nằm trong TASKS.
+- **Impact:** Chỉ tài liệu; không thay đổi SPEC đã lock, public confirmation API hay contract đã frozen. Preflight và review report T004 cũ là lịch sử. T001–T003 vẫn hoàn tất.
+- **Follow-up:** Sau implementation, chạy lại các command đã approved và làm mới trace cùng post-code review. T007 bao phủ việc sửa liều trong lúc upload, kết quả confirmation không đổi, duplicate, race và compensation. `/sdd-sync: N/A` khi contract đã frozen không đổi.
 
-## AI Agent Recommendation
-
-- **Status:** PENDING HUMAN REVIEW
-- **Recommendation:** Persist fresh artifact review for the revised PLAN/TASKS scope before `/add-execute --feature=dose-log --task=T004 --resume`. Bin's task checkpoint is approved separately. The signed review below is preserved for the previous scope.
-
-## Previous Change Impact Record — superseded
-
-- **Changed intent, requirement, architecture, or task assumption:** Recorded Bin's final T004 compatibility decision: same immutable `Medicine.dose` source validates the applied deduction snapshot; duplicate without a DoseLog is an explicit 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG`; unique-index races re-read the winning log and compare medicine identity. No inventory contract change.
-- **Feature Lock boundary affected:** No Feature Lock, Spec requirement, or frozen inventory contract change; the dose-log-local recovery and race boundaries are clarified within approved T004 scope.
-- **Material state-change classification:** none for this planning artifact update; T004 remains business-data mutation + permission/security/runtime configuration + shared/public API contract + external side effect and retains its checkpoint.
-- **Downstream artifacts invalidated:** None beyond the prior T004 blocked-execution note; source and tests are unchanged. T004 must still obtain fresh execution evidence through `/add-execute --task=T004 --resume`.
-- **Required trace, test, and sync actions:** T004 implementation must cover applied/duplicate, `OCCURRENCE_CONSUMED_WITHOUT_LOG`, unique-index race, cleanup and safe errors; run exact approved commands, then `/sdd-trace`; `/sdd-sync: N/A` while the frozen inventory contract remains unchanged.
-- **Review follow-up:** Human-directed T004 checkpoint is `APPROVED`; next eligible execution route is `/add-execute --feature=dose-log --task=T004 --resume`.
-
-## Previous AI Agent Recommendation — superseded
+## Khuyến nghị của AI Agent
 
 - **Status:** PENDING HUMAN REVIEW
-- **Scope:** `.sdd/features/dose-log/PLAN.md` v0.1.0 — reconciled T004 execution order and residual consistency boundary.
-- **Recommendation:** Proceed with T004 only through the approved dose-log-local adapter: pre-check DoseLog, use the shared immutable `Medicine.dose` snapshot, map inventory results, reject duplicate-without-log as 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG`, and handle unique-index races by re-reading the winning DoseLog. Preserve the frozen inventory contract and do not claim distributed atomicity.
-- **Evidence:** Bin's explicit compatibility decision and T004 checkpoint in `.sdd/features/dose-log/TASKS.md`; revised data flow, shared-contract impact and Q1 disposition above; locked SPEC v0.1.0; approved Architecture Profile; T003 review and trace approvals.
-- **Risks and assumptions:** The frozen inventory contract intentionally cannot identify the owner medicine on a duplicate; the safe boundary is cleanup plus 409 rather than blind persistence. If persistence fails after applied deduction without a winning log, stock may remain changed; cleanup cannot roll it back. No live DB or Cloudinary operation is authorized.
-- **Alternatives considered:** No frozen-contract extension, no blind persistence on duplicate, no direct inventory Mongoose access, and no distributed transaction claim.
-- **Required human decision:** T004 compatibility and Human Execution Checkpoint are recorded as `APPROVED` by Bin; use `/add-execute --feature=dose-log --task=T004 --resume` for fresh execution evidence.
+- **Recommendation:** Persist review artifact mới cho scope PLAN/TASKS đã sửa trước `/add-execute --feature=dose-log --task=T004 --resume`. Checkpoint task của Bin được approve riêng. Review đã ký bên dưới được giữ cho scope trước đó.
 
-## Human Final Review
+## Bản ghi tác động thay đổi trước đây — đã thay thế
+
+- **Changed intent, requirement, architecture, or task assumption:** Ghi nhận quyết định tương thích T004 cuối cùng của Bin: cùng nguồn `Medicine.dose` bất biến xác thực snapshot khoản trừ đã áp dụng; duplicate không có DoseLog là 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG` tường minh; race trên unique index đọc lại log thắng và so sánh danh tính medicine. Không thay đổi contract inventory.
+- **Feature Lock boundary affected:** Không thay đổi Feature Lock, yêu cầu Spec hay contract inventory đã frozen; các boundary phục hồi và race cục bộ của dose-log được làm rõ trong scope T004 đã approved.
+- **Material state-change classification:** không có với lần cập nhật planning artifact này; T004 vẫn là business-data mutation + permission/security/runtime configuration + shared/public API contract + external side effect và giữ checkpoint của nó.
+- **Downstream artifacts invalidated:** Không ngoài ghi chú blocked-execution T004 trước đó; source và test không đổi. T004 vẫn phải lấy bằng chứng execution mới qua `/add-execute --task=T004 --resume`.
+- **Required trace, test, and sync actions:** Implementation T004 phải phủ applied/duplicate, `OCCURRENCE_CONSUMED_WITHOUT_LOG`, race unique-index, cleanup và lỗi an toàn; chạy đúng các exact approved command, rồi `/sdd-trace`; `/sdd-sync: N/A` khi contract inventory đã frozen không đổi.
+- **Review follow-up:** Checkpoint T004 do Human chỉ định là `APPROVED`; lộ trình execution hợp lệ tiếp theo là `/add-execute --feature=dose-log --task=T004 --resume`.
+
+## Khuyến nghị của AI Agent trước đây — đã thay thế
+
+- **Status:** PENDING HUMAN REVIEW
+- **Scope:** `.sdd/features/dose-log/PLAN.md` v0.1.0 — thứ tự thực thi T004 đã đối chiếu và boundary nhất quán còn lại.
+- **Recommendation:** Chỉ tiến hành T004 qua adapter cục bộ dose-log đã approved: pre-check DoseLog, dùng snapshot `Medicine.dose` bất biến dùng chung, ánh xạ kết quả inventory, từ chối duplicate không có log bằng 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG`, và xử lý race unique-index bằng cách đọc lại DoseLog thắng. Giữ nguyên contract inventory đã frozen và không tuyên bố atomicity phân tán.
+- **Evidence:** Quyết định tương thích rõ ràng của Bin và checkpoint T004 trong `.sdd/features/dose-log/TASKS.md`; data flow đã sửa, shared-contract impact và disposition Q1 ở trên; SPEC v0.1.0 đã lock; Architecture Profile đã approved; các approval review và trace T003.
+- **Risks and assumptions:** Contract inventory đã frozen cố ý không thể xác định medicine sở hữu khi duplicate; boundary an toàn là cleanup cộng 409 thay vì persist mù. Nếu persist thất bại sau khi khoản trừ đã applied mà không có log thắng, tồn kho có thể vẫn bị thay đổi; cleanup không thể rollback. Không thao tác DB hay Cloudinary thật nào được cho phép.
+- **Alternatives considered:** Không mở rộng frozen contract, không persist mù khi duplicate, không truy cập trực tiếp Mongoose inventory, và không tuyên bố transaction phân tán.
+- **Required human decision:** Tương thích T004 và Human Execution Checkpoint được ghi `APPROVED` bởi Bin; dùng `/add-execute --feature=dose-log --task=T004 --resume` để có bằng chứng execution mới.
+
+## Đánh giá cuối cùng của con người
 
 - **Status:** APPROVED
 - **Decision:** Phê duyệt PLAN.md đã đồng bộ toàn bộ thứ tự thực thi: kiểm tra alarm occurrence -> resolve medicine & pillsPerDose -> upload Cloudinary -> trừ tồn kho idempotent -> lưu DoseLog, kèm xóa ảnh best-effort khi lỗi sau upload và không tuyên bố distributed atomicity
@@ -250,3 +250,11 @@ No dependency installation, code edit, database mutation, or live Cloudinary req
 - **Reviewed at:** 2026-11-30T17:29:53+07:00
 - **Follow-up:** /add-execute --feature=dose-log --all
 
+## Bản ghi tác động thay đổi — optional `alarmOccurrenceId` (SPEC v0.2.0 DRAFT)
+
+- **Change:** Resolve luồng create nay chấp nhận `alarmOccurrenceId` bị bỏ trống và sinh `manual-<uuid>` trước pre-check duplicate (Mục 1). Tham chiếu Specification ở header vẫn là v0.1.0 cho tới khi SPEC v0.2.0 được approved.
+- **Component impact:** Không ảnh hưởng port, adapter, file ownership, thứ tự, compensation hay ánh xạ ENG-02; chỉ nguồn định danh occurrence thay đổi.
+- **State-change classification:** shared/public API contract + business-data mutation; không external side effect mới.
+- **Downstream invalidated:** Approval của PLAN này có trước SPEC v0.2.0; cách diễn đạt T004/T005/T007 và trace delivery report cần được kiểm tra lại sau review SPEC. Cần review lại PLAN trước khi resume execution.
+- **Trace/sync:** `/sdd-trace` sau khi SPEC được approved; `/sdd-sync: N/A` (frozen `alarm-occurrence-confirmation-v1` không đổi).
+- **Review follow-up:** `/sdd-review --feature=dose-log --artifact=spec --status=APPROVED ...` rồi review lại PLAN/TASKS khi cần.

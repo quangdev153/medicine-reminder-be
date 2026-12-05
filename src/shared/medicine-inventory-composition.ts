@@ -11,6 +11,7 @@ import { MedicineDoseReaderUseCase } from '../usecase/medicine-dose-reader.js';
 import { DeductMedicineDoseUseCase } from '../usecase/deduct-medicine-dose.js';
 import { MongoAlarmOccurrenceConsumptionStore } from '../infra/mongodb/alarm-occurrence-consumption-store.js';
 import { MongooseMedicineRepository } from '../infra/mongodb/mongoose-medicine-repository.js';
+import type { MedicineRepository } from '../usecase/medicine-repository.js';
 import { MedicineController, type MedicineControllerDependencies } from '../interface/http/medicine-controller.js';
 import { createMedicineRoutes } from '../interface/http/medicine-routes.js';
 import { CloudinaryDoseLogMedia } from '../infra/cloudinary/cloudinary-dose-log-media.js';
@@ -20,6 +21,7 @@ import { ExtractMedicineNameUseCase } from '../usecase/extract-medicine-name.js'
 export interface MedicineInventoryComposition {
   controller: MedicineController;
   routes: ReturnType<typeof createMedicineRoutes>;
+  medicines: MedicineRepository;
   doseReader: MedicineDoseReaderUseCase;
   doseDeduction: DeductMedicineDoseUseCase;
 }
@@ -42,5 +44,5 @@ export function createMedicineInventoryComposition(): MedicineInventoryCompositi
     extractMedicineName: new ExtractMedicineNameUseCase(new GeminiMedicineNameExtractor()),
   };
   const controller = new MedicineController(dependencies);
-  return { controller, routes: createMedicineRoutes(controller), doseReader, doseDeduction };
+  return { controller, routes: createMedicineRoutes(controller), medicines, doseReader, doseDeduction };
 }

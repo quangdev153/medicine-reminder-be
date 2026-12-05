@@ -1,9 +1,9 @@
-# Context — medicine-inventory
+# Ngữ cảnh — medicine-inventory
 
 - Version: 1.0.0
 - Status: DRAFT
 
-## Intent Packet
+## Gói ý định
 
 - **WHAT:** Quản lý danh sách thuốc và tồn kho dùng chung trên một instance; tạo thuốc bằng tên và/hoặc ảnh, gợi ý tên/hàm lượng nhìn rõ trên nhãn; cộng dồn khi bổ sung, giảm tồn đúng một lần cho mỗi lần báo thức được xác nhận “Đã uống”, giữ thuốc hết trên danh sách chính và hỗ trợ thùng rác có khôi phục.
 - **WHY:** Giúp người dùng biết lượng thuốc còn lại để mua thêm, đồng thời giữ thông tin thuốc đã ngưng dùng để tham khảo sau này.
@@ -12,7 +12,7 @@
 - **Exclusions:** Tạo/sửa lịch báo thức, số lần/ngày và notification delivery thuộc feature báo thức. Chưa bao gồm hạn sử dụng, xóa vĩnh viễn, audit history phức tạp, tài khoản/người dùng hoặc phân tách device, public deployment, AI drug lookup, chẩn đoán hoặc tư vấn điều trị. Photo-based visible-name suggestion chỉ trích xuất nhãn nhìn thấy, không xác minh thuốc hay đưa advice.
 - **Decision owner:** Human project owner — Bin.
 
-## Describe-back record
+## Bản ghi mô tả lại
 
 - **WHAT understood:** Một inventory dùng chung cho mọi bên gọi API trên cùng instance, không đăng nhập hay chia dữ liệu theo thiết bị/user. Mỗi thuốc có tên không rỗng hoặc ảnh, lượng tồn, unit và dose cố định mỗi lần dùng. Bổ sung thuốc là cộng tồn, không ghi đè tổng tồn.
 - **WHY understood:** Người dùng cần theo dõi thuốc còn lại, nhận biết thuốc hết và giữ lại thông tin thuốc ngưng dùng.
@@ -22,7 +22,7 @@
 - **Material questions and disposition:** Các câu hỏi nghiệp vụ đã được Human quyết định hoặc deferred. Dose cố định; số lần/ngày thuộc báo thức; bổ sung cộng dồn; confirm cùng một alarm chỉ trừ một lần; zero giữ trên danh sách chính và cảnh báo đỏ; thùng rác chỉ chứa thuốc chủ động Xóa/Ngưng uống, cho xem/khôi phục nhưng không sửa; dữ liệu dùng chung toàn cục trên một instance.
 - **Consistency check:** Intent, glossary, behavior và disposition trong Context thống nhất theo quyết định mới. Architecture Profile v1.1.0 đang chờ review extension (baseline bindings có lịch sử approval); không chọn thêm adapter, schema hoặc exact command. Các trường hợp Spec phát hiện thiếu business decision phải đưa về Human, không tự mặc định.
 
-## Domain glossary
+## Thuật ngữ nghiệp vụ
 
 | Term | Nghĩa trong feature |
 | :--- | :--- |
@@ -38,7 +38,7 @@
 | Thùng rác | Thuốc bị chủ động Xóa/Ngưng uống; chỉ được xem và khôi phục, không chỉnh sửa |
 | Khôi phục | Đưa thuốc từ thùng rác về danh sách chính |
 
-## Business rules and state
+## Quy tắc nghiệp vụ và trạng thái
 
 1. App phục vụ một người dùng duy nhất, API-key gate bảo vệ instance nhưng không cung cấp user identity; dữ liệu dùng chung toàn cục: ai gọi API hợp lệ cũng thấy cùng dữ liệu, không chia theo user hay device.
 2. Mỗi thuốc có tên không rỗng hoặc ảnh (có thể có cả hai), lượng tồn, unit và dose cố định cho một lần dùng. Unit hợp lệ là `viên`, `gói`, `ml`, `tuýp`. Cho phép số thập phân như `0.5`; không suy ra giới hạn chỉ nhận bước `0.5`.
@@ -53,7 +53,7 @@
 9. Trong thùng rác chỉ được xem và khôi phục về danh sách chính; không chỉnh sửa. Quyết định này thay thế quyết định trước đó là không cho khôi phục. Xóa vĩnh viễn không thuộc scope.
 10. Triển khai trước mắt chỉ phục vụ nội bộ; public deployment deferred. Không thêm audit hoặc cơ chế bảo mật y tế phức tạp. Các hard rules về secret, safety và review vẫn áp dụng; nội bộ không đồng nghĩa có cơ chế kiểm soát truy cập đã được xác minh.
 
-## Stakeholders and constraints
+## Các bên liên quan và ràng buộc
 
 - **Primary stakeholder:** Một người dùng cá nhân; mọi bên truy cập instance dùng chung inventory.
 - **Decision maker:** Human project owner — Bin.
@@ -62,7 +62,7 @@
 - **Safety constraint:** Dose là dữ liệu được cấu hình, không phải tư vấn liều dùng y khoa. Không hardcode/log secret; không suy ra quyền thay đổi DB hay deploy từ Context.
 - **Architecture constraint:** Architecture Profile v1.1.0 và Photo/AI binding đang `PENDING HUMAN REVIEW`. Context ghi intent/constraints; profile/Plan mới quyết định binding, schema và commands sau review.
 
-## Open questions and disposition
+## Câu hỏi mở và hướng xử lý
 
 | Câu hỏi | Disposition | Quyết định / follow-up |
 | :--- | :--- | :--- |
@@ -81,7 +81,7 @@
 
 Không còn câu hỏi blocking ở mức intent hiện đã được nêu. Các chi tiết validation/precision, lỗi, concurrency và contract sẽ được phân tích trong Spec; nếu cần thêm quyết định nghiệp vụ phải hỏi Human, không tự đặt rule.
 
-## Photo & AI Extraction — intent bổ sung
+## Ảnh & Trích xuất AI — ý định bổ sung
 
 - **WHAT:** Tạo thuốc chỉ có tên, chỉ có ảnh hoặc cả hai; giữ JSON name-only cũ; gợi ý tên/hàm lượng nhìn rõ từ ảnh trước khi người dùng lưu.
 - **WHY:** Giảm nhập tay và vẫn lưu được thuốc khi chưa đọc rõ tên; không tự suy luận công dụng/liều.
@@ -93,7 +93,7 @@ Không còn câu hỏi blocking ở mức intent hiện đã được nêu. Các
 - **Security:** API-key từ feature api-key-auth, không có tài khoản/user partition. Buffer gửi Gemini là external processing; không claim ảnh private hoặc retention tại provider đã được kiểm chứng.
 - **Exclusions:** AI lookup/medical advice, tự sửa lịch/dose, image replacement/delete/TTL, deploy/migration/live tests.
 
-## Methodology Profile
+## Hồ sơ phương pháp
 
 - **Depth:** FORMAL
 - **Rationale:** Tồn kho là business state có mutation, cộng/trừ lượng, invariant không âm, idempotency giữa inventory và báo thức, và lifecycle thùng rác/khôi phục.
@@ -102,7 +102,7 @@ Không còn câu hỏi blocking ở mức intent hiện đã được nêu. Các
 - **Unresolved-decision owner:** Human project owner — Bin.
 
 
-## Change Impact Record — Photo & AI Extraction
+## Bản ghi tác động thay đổi — Photo & AI Extraction
 
 - **Changed intent, requirement, architecture, or task assumption:** Đối chiếu extension đã merge: name-or-photo, upload chung, Gemini extraction fail-safe.
 - **Feature Lock boundary affected:** Thêm ảnh và visible-name extraction; không đổi tồn kho/lifecycle/occurrence semantics.
@@ -121,7 +121,7 @@ Không còn câu hỏi blocking ở mức intent hiện đã được nêu. Các
 - **Reviewed at:** 2026-11-18T17:54:04+07:00
 - **Follow-up:** /sdd-spec --feature=medicine-inventory
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
 - **Status:** PENDING HUMAN REVIEW
 - **Scope:** `.sdd/features/medicine-inventory/CONTEXT.md` v1.0.0 — Photo & AI
@@ -131,7 +131,7 @@ Không còn câu hỏi blocking ở mức intent hiện đã được nêu. Các
 - **Alternatives considered:** Ghi extension trong feature hiện có để tránh chia đôi contract; giữ requirement/task ID cũ và lịch sử hoàn thành.
 - **Required human decision:** Human ghi APPROVED, REVISE hoặc REJECTED qua /sdd-review cho artifact này trước downstream execution.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
 - **Status:** PENDING
 - **Decision:**

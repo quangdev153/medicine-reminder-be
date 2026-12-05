@@ -1,295 +1,296 @@
-# Specification — medicine-inventory
+# Đặc tả — medicine-inventory
 
-- Version: 1.0.0
-- Status: DRAFT
-- Feature: `medicine-inventory`
-- Context: `.sdd/features/medicine-inventory/CONTEXT.md`
-- Architecture Profile: `.sdd/architecture-profile.md` (Version 1.1.0, extension `PENDING HUMAN REVIEW`; baseline approvals giữ lịch sử)
-- Methodology Depth: FORMAL
-- Risk posture: elevated
-- Decision owner: Human project owner — Bin
-- High-risk review route: Human review invariant quantity, idempotency/cross-feature contract, persistence lifecycle và no-login internal boundary trước technical execution.
+- Phiên bản: 1.0.0
+- Trạng thái: DRAFT
+- Tính năng: `medicine-inventory`
+- Ngữ cảnh: `.sdd/features/medicine-inventory/CONTEXT.md`
+- Hồ sơ kiến trúc: `.sdd/architecture-profile.md` (Phiên bản 1.1.0, phần mở rộng `PENDING HUMAN REVIEW`; các phê duyệt baseline được giữ làm lịch sử)
+- Độ sâu phương pháp: FORMAL
+- Mức rủi ro: cao
+- Người ra quyết định: Chủ dự án (Human) — Bin
+- Lộ trình đánh giá rủi ro cao: đánh giá của con người đối với bất biến số lượng, idempotency/contract liên feature, vòng đời persistence và ranh giới nội bộ không đăng nhập trước khi thực thi kỹ thuật.
 
-## 1. Context & Goal
+## 1. Ngữ cảnh & Mục tiêu
 
-Feature quản lý danh sách thuốc, ảnh minh họa và tồn kho dùng chung trên một instance. Người dùng tạo thuốc bằng tên hoặc ảnh; AI chỉ gợi ý tên/hàm lượng đọc rõ trên nhãn. Các workflow tồn kho, alarm occurrence, zero warning và trash lifecycle giữ nguyên.
-Feature không sở hữu lịch báo thức, số lần/ngày hoặc notification. Báo thức cung cấp `alarm-occurrence-id` cho mỗi lần phát sinh; inventory xử lý xác nhận đã uống dựa trên định danh này.
+Tính năng quản lý danh sách thuốc, ảnh minh họa và tồn kho dùng chung trên một instance. Người dùng tạo thuốc bằng tên hoặc ảnh; AI chỉ gợi ý tên/hàm lượng đọc rõ trên nhãn. Các workflow tồn kho, alarm occurrence, cảnh báo số lượng bằng 0 và vòng đời thùng rác giữ nguyên.
+Tính năng không sở hữu lịch báo thức, số lần/ngày hoặc notification. Báo thức cung cấp `alarm-occurrence-id` cho mỗi lần phát sinh; inventory xử lý xác nhận đã uống dựa trên định danh này.
 
-## 2. Actors & Roles
+## 2. Tác nhân & Vai trò
 
-- **Single internal user:** Tạo, xem, cập nhật, bổ sung, xác nhận đã uống, Xóa/Ngưng uống và khôi phục medicine.
-- **Alarm feature:** Cung cấp `alarm-occurrence-id`, medicine reference và dose context cần thiết cho confirm-taken. Alarm feature không thuộc implementation của Spec này.
-- **Any API caller in the internal instance:** Nhìn thấy cùng inventory toàn cục. Scope hiện tại không phân biệt user/device và không yêu cầu login.
-- **System:** Duy trì invariant quantity không âm, idempotency theo alarm occurrence và trạng thái active/trash.
-API-key boundary của feature api-key-auth bảo vệ instance; không có user identity hoặc partition. Public deployment vẫn deferred.
+- **Một người dùng nội bộ duy nhất:** Tạo, xem, cập nhật, bổ sung tồn, xác nhận đã uống, Xóa/Ngưng uống và khôi phục thuốc.
+- **Tính năng báo thức:** Cung cấp `alarm-occurrence-id`, tham chiếu thuốc và ngữ cảnh liều cần thiết cho confirm-taken. Tính năng báo thức không thuộc phạm vi triển khai của Đặc tả này.
+- **Bất kỳ bên gọi API nào trong instance nội bộ:** Đều thấy cùng một inventory toàn cục. Phạm vi hiện tại không phân biệt người dùng/thiết bị và không yêu cầu đăng nhập.
+- **Hệ thống:** Duy trì bất biến số lượng không âm, idempotency theo alarm occurrence và trạng thái active/trash.
+Ranh giới API-key của tính năng api-key-auth bảo vệ instance; không có danh tính người dùng hoặc phân vùng. Triển khai công khai vẫn được hoãn lại.
 
-## 3. Functional Requirements
+## 3. Yêu cầu chức năng
 
-### Medicine records and units
+### Hồ sơ thuốc và đơn vị
 
-**REQ-001 — Create medicine**
-- WHEN creating medicine, the system SHALL require initial quantity, unit, fixed dose and at least a trimmed non-empty name OR valid photo; name MAY be null.
-- The legacy `application/json` name-only request SHALL remain supported. Multipart creation SHALL accept text fields `name` (optional), `quantity`, `unit`, `dose`, and one optional `photo` file.
-- Initial quantity MAY be `0`; an active medicine with initial quantity `0` SHALL be created and shown with the red warning defined by REQ-003.
-- Fixed dose SHALL be greater than `0`.
-- Unit SHALL be one of `viên`, `gói`, `ml`, or `tuýp`.
-- Quantity and dose SHALL support decimal values including `0.5`, SHALL be non-negative, and SHALL use the same unit for one medicine.
+**REQ-001 — Tạo thuốc**
+- KHI tạo thuốc, hệ thống PHẢI yêu cầu số lượng ban đầu, đơn vị, liều cố định và tối thiểu một tên đã trim không rỗng HOẶC ảnh hợp lệ; tên CÓ THỂ là null.
+- Request `application/json` legacy chỉ có tên PHẢI tiếp tục được hỗ trợ. Tạo bằng multipart PHẢI nhận các trường text `name` (tùy chọn), `quantity`, `unit`, `dose` và một file `photo` tùy chọn.
+- Số lượng ban đầu CÓ THỂ là `0`; một thuốc active có số lượng ban đầu `0` PHẢI được tạo và hiển thị cảnh báo đỏ theo REQ-003.
+- Liều cố định PHẢI lớn hơn `0`.
+- Đơn vị PHẢI là một trong `viên`, `gói`, `ml`, hoặc `tuýp`.
+- Số lượng và liều PHẢI hỗ trợ giá trị thập phân bao gồm `0.5`, PHẢI không âm, và PHẢI dùng cùng một đơn vị cho một thuốc.
 
-**REQ-002 — Reject invalid medicine quantities**
-- IF initial quantity is negative, malformed, non-finite, or otherwise fails the approved decimal validation, THEN the system SHALL return `400 Bad Request` and SHALL NOT create or mutate the medicine record.
-- IF both trimmed name and validated photo are absent, THEN the system SHALL return `400 Bad Request` with ENG-02 and SHALL NOT upload or persist.
-- IF dose is zero, negative, malformed, non-finite, or otherwise fails the approved decimal validation, THEN the system SHALL return `400 Bad Request` and SHALL NOT create or mutate the medicine record.
-- IF both name and photo are absent/empty, or unit is not one of the allowed units, THEN the system SHALL return `400 Bad Request` and SHALL NOT create or mutate the medicine record.
-- Initial quantity `0` SHALL NOT be rejected; it is a valid starting state and SHALL produce the red warning in REQ-003.
+**REQ-002 — Từ chối số lượng thuốc không hợp lệ**
+- NẾU số lượng ban đầu âm, sai định dạng, không hữu hạn hoặc không vượt qua validation thập phân đã phê duyệt, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI KHÔNG tạo hoặc thay đổi bản ghi thuốc.
+- NẾU cả tên đã trim và ảnh hợp lệ đều vắng mặt, THÌ hệ thống PHẢI trả `400 Bad Request` với ENG-02 và PHẢI KHÔNG upload hoặc lưu.
+- NẾU liều bằng không, âm, sai định dạng, không hữu hạn hoặc không vượt qua validation thập phân đã phê duyệt, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI KHÔNG tạo hoặc thay đổi bản ghi thuốc.
+- NẾU cả tên và ảnh đều vắng mặt/rỗng, hoặc đơn vị không thuộc danh sách cho phép, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI KHÔNG tạo hoặc thay đổi bản ghi thuốc.
+- Số lượng ban đầu `0` PHẢI KHÔNG bị từ chối; đây là trạng thái khởi đầu hợp lệ và PHẢI tạo cảnh báo đỏ trong REQ-003.
 
-**REQ-003 — List active medicines**
-- The system SHALL return all medicines that are not in the trash, including medicines whose quantity is `0`.
-- WHILE an active medicine has quantity `0`, the system SHALL expose a red warning state indicating that the quantity must be updated.
-- The red warning SHALL also apply when the medicine was created with initial quantity `0`.
+**REQ-003 — Liệt kê thuốc active**
+- Hệ thống PHẢI trả tất cả thuốc không nằm trong thùng rác, bao gồm thuốc có số lượng `0`.
+- TRONG KHI một thuốc active có số lượng `0`, hệ thống PHẢI hiển thị trạng thái cảnh báo đỏ cho biết cần cập nhật số lượng.
+- Cảnh báo đỏ PHẢI cũng áp dụng khi thuốc được tạo với số lượng ban đầu `0`.
 
-**REQ-004 — Add stock cumulatively**
-- WHEN a valid positive quantity is added to an active medicine, the system SHALL increase the existing quantity by the added quantity without replacing the existing quantity.
-- IF the added quantity is negative, zero, malformed, non-finite, or incompatible with the medicine unit, THEN the system SHALL return `400 Bad Request` and SHALL leave the existing quantity unchanged.
+**REQ-004 — Bổ sung tồn kho lũy kế**
+- KHI một số lượng dương hợp lệ được thêm vào thuốc active, hệ thống PHẢI tăng số lượng hiện có thêm đúng số lượng được thêm mà không thay thế số lượng hiện có.
+- NẾU số lượng được thêm âm, bằng không, sai định dạng, không hữu hạn hoặc không tương thích với đơn vị của thuốc, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI giữ nguyên số lượng hiện có.
 
-**REQ-005 — Update medicine metadata**
-- WHEN updating active medicine metadata, the system SHALL retain the existing PATCH DTO requiring a non-empty name, valid unit and positive dose; nullable creation does not add nullable-name PATCH or photo replacement behavior.
-- The system SHALL NOT manage expiry dates in this feature.
-- IF an update contains invalid name, unit, zero or negative dose, or incompatible quantity metadata, THEN the system SHALL return `400 Bad Request` and SHALL leave the existing record unchanged.
+**REQ-005 — Cập nhật metadata thuốc**
+- KHI cập nhật metadata của thuốc active, hệ thống PHẢI giữ nguyên PATCH DTO hiện có, yêu cầu tên không rỗng, đơn vị hợp lệ và liều dương; việc cho phép tên null khi tạo không bổ sung hành vi PATCH tên-null hoặc thay thế ảnh.
+- Hệ thống PHẢI KHÔNG quản lý ngày hết hạn trong tính năng này.
+- NẾU một cập nhật chứa tên không hợp lệ, đơn vị không hợp lệ, liều bằng không hoặc âm, hoặc metadata số lượng không tương thích, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI giữ nguyên bản ghi hiện có.
 
-### Taken confirmation and stock deduction
+### Xác nhận đã uống và trừ tồn kho
 
-**REQ-006 — Deduct stock for a valid alarm occurrence**
-- WHEN the system receives a valid “Đã uống” confirmation containing a medicine reference and a unique `alarm-occurrence-id`, THEN the system SHALL reduce the medicine quantity by its fixed dose for that intake.
-- The resulting quantity SHALL be `max(0, current quantity - dose)` and SHALL never be negative.
-- IF the medicine reference is unknown, the alarm occurrence is malformed, or the dose/unit context is invalid, THEN the system SHALL return `400 Bad Request` and SHALL NOT mutate inventory.
+**REQ-006 — Trừ tồn cho một alarm occurrence hợp lệ**
+- KHI hệ thống nhận một xác nhận “Đã uống” hợp lệ chứa tham chiếu thuốc và `alarm-occurrence-id` duy nhất, THÌ hệ thống PHẢI giảm số lượng thuốc đúng bằng liều cố định cho lần uống đó.
+- Số lượng kết quả PHẢI là `max(0, số lượng hiện tại - liều)` và PHẢI không bao giờ âm.
+- NẾU tham chiếu thuốc không tồn tại, alarm occurrence sai định dạng, hoặc ngữ cảnh liều/đơn vị không hợp lệ, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI KHÔNG thay đổi inventory.
 
-**REQ-007 — Idempotent duplicate confirmation**
-- WHEN the system receives a second or later “Đã uống” confirmation with the same `alarm-occurrence-id`, THEN the system SHALL return success and SHALL NOT deduct stock again.
-- The idempotency record SHALL distinguish separate alarm occurrences even when they refer to the same medicine.
-- IF an `alarm-occurrence-id` is missing or cannot identify one occurrence, THEN the system SHALL return `400 Bad Request` and SHALL NOT mutate inventory.
+**REQ-007 — Xác nhận trùng lặp idempotent**
+- KHI hệ thống nhận xác nhận “Đã uống” lần thứ hai hoặc muộn hơn với cùng `alarm-occurrence-id`, THÌ hệ thống PHẢI trả thành công và PHẢI KHÔNG trừ tồn lần nữa.
+- Bản ghi idempotency PHẢI phân biệt các alarm occurrence khác nhau ngay cả khi chúng tham chiếu cùng một thuốc.
+- NẾU `alarm-occurrence-id` bị thiếu hoặc không thể xác định một occurrence, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI KHÔNG thay đổi inventory.
 
-**REQ-008 — Confirm when stock is insufficient**
-- WHEN a valid new alarm occurrence is confirmed and current quantity is lower than the fixed dose, THEN the system SHALL accept the confirmation, set quantity to `0`, and expose a red warning requiring the user to update quantity.
-- WHEN current quantity is already `0` and a valid new alarm occurrence is confirmed, THEN the system SHALL accept the confirmation, keep quantity at `0`, and expose the red warning.
-- The system SHALL never allow this operation to produce a negative quantity.
+**REQ-008 — Xác nhận khi tồn kho không đủ**
+- KHI một alarm occurrence mới hợp lệ được xác nhận và số lượng hiện tại thấp hơn liều cố định, THÌ hệ thống PHẢI chấp nhận xác nhận, đặt số lượng về `0`, và hiển thị cảnh báo đỏ yêu cầu người dùng cập nhật số lượng.
+- KHI số lượng hiện tại đã là `0` và một alarm occurrence mới hợp lệ được xác nhận, THÌ hệ thống PHẢI chấp nhận xác nhận, giữ số lượng ở `0`, và hiển thị cảnh báo đỏ.
+- Hệ thống PHẢI không bao giờ cho phép thao tác này tạo ra số lượng âm.
 
-### Trash lifecycle
+### Vòng đời thùng rác
 
-**REQ-009 — Move medicine to trash**
-- WHEN the user explicitly Xóa/Ngưng uống an active medicine, THEN the system SHALL move the medicine to the trash while retaining its name, quantity, unit and dose.
-- The system SHALL NOT move an active medicine to trash solely because quantity is `0`.
-- IF the medicine is unknown or already in the trash, THEN the system SHALL return `400 Bad Request` and SHALL NOT create a second trash transition.
+**REQ-009 — Chuyển thuốc vào thùng rác**
+- KHI người dùng chủ động Xóa/Ngưng uống một thuốc active, THÌ hệ thống PHẢI chuyển thuốc vào thùng rác trong khi giữ nguyên tên, số lượng, đơn vị và liều.
+- Hệ thống PHẢI KHÔNG chuyển một thuốc active vào thùng rác chỉ vì số lượng là `0`.
+- NẾU thuốc không tồn tại hoặc đã nằm trong thùng rác, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI KHÔNG tạo lần chuyển thùng rác thứ hai.
 
-**REQ-010 — View and restore trash medicine**
-- The system SHALL allow the user to view medicines in the trash.
-- WHEN the user restores a trash medicine, THEN the system SHALL return it to the active list with its retained name, quantity, unit and dose.
-- The system SHALL NOT allow editing a medicine while it is in the trash.
-- Restoring a medicine with the same name as another active or trash medicine SHALL be allowed; the user distinguishes records visually.
-- IF the requested trash medicine does not exist, THEN the system SHALL return `400 Bad Request` and SHALL NOT mutate inventory.
+**REQ-010 — Xem và khôi phục thuốc trong thùng rác**
+- Hệ thống PHẢI cho phép người dùng xem các thuốc trong thùng rác.
+- KHI người dùng khôi phục một thuốc trong thùng rác, THÌ hệ thống PHẢI đưa thuốc trở lại danh sách active với tên, số lượng, đơn vị và liều đã giữ nguyên.
+- Hệ thống PHẢI KHÔNG cho phép chỉnh sửa thuốc khi thuốc đang nằm trong thùng rác.
+- Việc khôi phục một thuốc trùng tên với một thuốc active hoặc thuốc khác trong thùng rác PHẢI được cho phép; người dùng phân biệt các bản ghi bằng hình ảnh.
+- NẾU thuốc trong thùng rác được yêu cầu không tồn tại, THÌ hệ thống PHẢI trả `400 Bad Request` và PHẢI KHÔNG thay đổi inventory.
 
-**REQ-011 — Global instance visibility**
-- The system SHALL expose one shared inventory for the internal instance.
-- The system SHALL NOT partition inventory by user or device in this feature.
-- The existing API-key gate SHALL remain; user accounts, public deployment and multi-user separation remain deferred.
+**REQ-011 — Hiển thị toàn cục theo instance**
+- Hệ thống PHẢI cung cấp một inventory dùng chung cho instance nội bộ.
+- Hệ thống PHẢI KHÔNG phân vùng inventory theo người dùng hoặc thiết bị trong tính năng này.
+- Cổng API-key hiện có PHẢI được giữ; tài khoản người dùng, triển khai công khai và tách biệt đa người dùng vẫn được hoãn lại.
 
-### Photo & AI Extraction
+### Ảnh & Trích xuất AI
 
-**REQ-012 — Optional photo and compatible creation**
-- WHEN creating medicine with JSON name or multipart name and/or photo, the system SHALL accept both forms and numeric multipart quantity/dose without changing quantity/unit/dose invariants.
-- WHEN returning medicine, the system SHALL include nullable name and photoUrl and SHALL exclude photoPublicId.
-- WHEN reading legacy records without photo fields, the system SHALL resolve those fields to null.
+**REQ-012 — Ảnh tùy chọn và tạo tương thích**
+- KHI tạo thuốc bằng JSON có tên hoặc multipart có tên và/hoặc ảnh, hệ thống PHẢI chấp nhận cả hai hình thức và số lượng/liều dạng số trong multipart mà không thay đổi bất biến số lượng/đơn vị/liều.
+- KHI trả về thuốc, hệ thống PHẢI bao gồm tên nullable và photoUrl và PHẢI loại trừ photoPublicId.
+- KHI đọc các bản ghi legacy không có trường ảnh, hệ thống PHẢI phân giải các trường đó thành null.
 
-**REQ-013 — Protected bounded image input**
-- WHEN upload is requested, the system SHALL authenticate x-api-key before multipart parsing and handlers.
-- IF a supplied image fails JPEG/PNG/WebP MIME/structure validation or exceeds 5 MB, THEN the system SHALL return safe 400 before storage/AI effects.
-- WHEN extracting a name, the system SHALL require exactly one photo; creation MAY omit photo when name exists.
+**REQ-013 — Đầu vào ảnh được bảo vệ và giới hạn**
+- KHI yêu cầu upload, hệ thống PHẢI xác thực x-api-key trước khi parse multipart và xử lý handler.
+- NẾU ảnh được cung cấp không vượt qua validation MIME/cấu trúc JPEG/PNG/WebP hoặc vượt quá 5 MB, THÌ hệ thống PHẢI trả 400 an toàn trước khi lưu trữ hoặc gọi AI.
+- KHI trích xuất tên, hệ thống PHẢI yêu cầu đúng một ảnh; thao tác tạo CÓ THỂ bỏ qua ảnh khi đã có tên.
 
-**REQ-014 — Photo storage and compensation**
-- WHEN creation includes photo, the system SHALL upload to medicine-reminder/medicines and persist HTTPS photoUrl plus internal photoPublicId.
-- IF persistence fails after upload, THEN the system SHALL best-effort delete only the new object, without claiming distributed atomicity.
+**REQ-014 — Lưu trữ ảnh và bù trừ**
+- KHI thao tác tạo bao gồm ảnh, hệ thống PHẢI upload lên medicine-reminder/medicines và lưu HTTPS photoUrl cùng photoPublicId nội bộ.
+- NẾU việc lưu thất bại sau khi upload, THÌ hệ thống PHẢI nỗ lực tối đa xóa chỉ đối tượng mới, không tuyên bố tính nguyên tử phân tán.
 
-**REQ-015 — Visible-name suggestion**
-- WHEN valid image extraction is requested, the system SHALL return 200 { suggestedName: string | null } without Cloudinary upload or DB write.
-- WHEN image text is clearly readable, the extractor SHALL request only printed medicine name/strength, never guess, trim output and map empty or >120-character names to null.
+**REQ-015 — Gợi ý tên hiển thị**
+- KHI yêu cầu trích xuất từ ảnh hợp lệ, hệ thống PHẢI trả 200 `{ suggestedName: string | null }` mà không upload Cloudinary hoặc ghi DB.
+- KHI văn bản trong ảnh đọc rõ ràng, bộ trích xuất PHẢI chỉ yêu cầu tên/hàm lượng thuốc in trên nhãn, không đoán, trim kết quả và ánh xạ tên rỗng hoặc dài hơn 120 ký tự thành null.
 
-**REQ-016 — Fail-safe AI**
-- IF configuration is missing, provider/network/quota error, timeout or invalid JSON occurs, THEN the system SHALL fall back to null with a safe fixed warning.
-- WHEN the AI request exceeds 7 seconds, the system SHALL abort the request and fall back to null; this does not bound multipart/network total latency.
+**REQ-016 — AI an toàn khi lỗi**
+- NẾU thiếu cấu hình, lỗi nhà cung cấp/mạng/hạn mức, timeout hoặc JSON không hợp lệ xảy ra, THÌ hệ thống PHẢI fallback về null với cảnh báo cố định an toàn.
+- KHI request AI vượt quá 7 giây, hệ thống PHẢI hủy request và fallback về null; điều này không giới hạn tổng độ trễ multipart/mạng.
 
-## 4. Non-functional Requirements
+## 4. Yêu cầu phi chức năng
 
-- **NFR-001 — Quantity invariant:** At every observable state, each medicine quantity SHALL be greater than or equal to `0`.
-- **NFR-002 — Idempotency invariant:** For each `alarm-occurrence-id`, at most one successful stock deduction SHALL be applied. Duplicate confirmation SHALL be safe and successful without a second deduction.
-- **NFR-003 — Unit consistency:** Quantity addition and dose deduction SHALL not combine incompatible units. No implicit conversion between `viên`, `gói`, `ml` and `tuýp` is defined by this Spec.
-- **NFR-004 — Error safety:** `400 Bad Request` responses SHALL not expose stack traces, secrets, credentials or provider/driver details.
-- **NFR-005 — Internal boundary:** The first delivery targets one internal instance and one shared inventory. Existing API-key authentication remains; public exposure and multi-user isolation are deferred.
-- **NFR-006 — Performance/concurrency:** General throughput, retry and concurrency thresholds remain deferred. REQ-016 explicitly adds a 7-second AI-call timeout only; REQ-007/NFR-002 idempotency remains mandatory.
-- **NFR-007 — Audit:** Complex audit history is out of scope for the internal delivery. This does not waive safety, secret or material-state review requirements.
-- **NFR-008 — Image/privacy boundary:** Error responses and medicine DTOs SHALL exclude secrets, provider details and photoPublicId. API-key authentication SHALL precede upload parsing.
-- **NFR-009 — AI side-effect isolation:** Name extraction SHALL not write medicine data or upload to Cloudinary; suggestions are untrusted display text, not medical advice.
-- **NFR-010 — Regression:** Image helper/media changes SHALL preserve dose-log behavior and frozen alarm-occurrence-confirmation-v1 semantics; all provider tests SHALL mock external SDKs.
+- **NFR-001 — Bất biến số lượng:** Ở mọi trạng thái quan sát được, số lượng của mỗi thuốc PHẢI lớn hơn hoặc bằng `0`.
+- **NFR-002 — Bất biến idempotency:** Với mỗi `alarm-occurrence-id`, tối đa một lần trừ tồn thành công PHẢI được áp dụng. Xác nhận trùng lặp PHẢI an toàn và thành công mà không trừ lần hai.
+- **NFR-003 — Nhất quán đơn vị:** Việc cộng số lượng và trừ liều PHẢI không kết hợp các đơn vị không tương thích. Đặc tả này không định nghĩa chuyển đổi ngầm giữa `viên`, `gói`, `ml` và `tuýp`.
+- **NFR-004 — An toàn lỗi:** Response `400 Bad Request` PHẢI không lộ stack trace, secret, thông tin xác thực hoặc chi tiết nhà cung cấp/driver.
+- **NFR-005 — Ranh giới nội bộ:** Lần giao hàng đầu tiên nhắm tới một instance nội bộ và một inventory dùng chung. Xác thực API-key hiện có được giữ; phơi bày công khai và tách biệt đa người dùng được hoãn lại.
+- **NFR-006 — Hiệu năng/đồng thời:** Các ngưỡng thông lượng, retry và đồng thời chung vẫn được hoãn lại. REQ-016 chỉ bổ sung rõ ràng timeout 7 giây cho lời gọi AI; idempotency của REQ-007/NFR-002 vẫn bắt buộc.
+- **NFR-007 — Kiểm toán:** Lịch sử kiểm toán phức tạp nằm ngoài phạm vi giao hàng nội bộ. Điều này không miễn trừ các yêu cầu đánh giá an toàn, secret hay thay đổi trạng thái vật chất.
+- **NFR-008 — Ranh giới ảnh/quyền riêng tư:** Response lỗi và DTO thuốc PHẢI loại trừ secret, chi tiết nhà cung cấp và photoPublicId. Xác thực API-key PHẢI diễn ra trước khi parse upload.
+- **NFR-009 — Cô lập tác động phụ của AI:** Trích xuất tên PHẢI không ghi dữ liệu thuốc hoặc upload lên Cloudinary; gợi ý là văn bản hiển thị không đáng tin cậy, không phải lời khuyên y tế.
+- **NFR-010 — Chống hồi quy:** Các thay đổi image helper/media PHẢI giữ nguyên hành vi dose-log và ngữ nghĩa frozen alarm-occurrence-confirmation-v1; mọi test nhà cung cấp PHẢI mock SDK bên ngoài.
 
-## 5. Data Model
+## 5. Mô hình dữ liệu
 
-Technology-neutral conceptual records only. ORM decorators, framework schemas and database-specific types are deferred to the approved Plan.
+Chỉ các bản ghi khái niệm, không phụ thuộc công nghệ. ORM decorator, schema framework và kiểu dữ liệu đặc thù database được hoãn lại cho Kế hoạch đã phê duyệt.
 
 ### Medicine
 
-- `medicine-id`: stable record identifier.
-- `name`: trimmed medicine display name or null.
-- `photoUrl`: HTTPS image URL or null; name OR photoUrl must exist.
-- `photoPublicId`: optional nullable operational identifier, internal-only; never in HTTP DTO. Missing legacy photo fields read as null.
-- `quantity`: current non-negative decimal amount.
-- `unit`: one of `viên`, `gói`, `ml`, `tuýp`.
-- `dose`: fixed positive decimal amount per intake, using the same unit as `quantity`.
-- `state`: `active` or `trash`.
-- `created-at`, `updated-at`: timestamps if required by the approved persistence design; representation is deferred.
+- `medicine-id`: định danh bản ghi ổn định.
+- `name`: tên hiển thị thuốc đã trim hoặc null.
+- `photoUrl`: URL ảnh HTTPS hoặc null; tên HOẶC photoUrl phải tồn tại.
+- `photoPublicId`: định danh vận hành nullable tùy chọn, chỉ dùng nội bộ; không bao giờ xuất hiện trong HTTP DTO. Các trường ảnh legacy bị thiếu được đọc là null.
+- `quantity`: số lượng thập phân không âm hiện tại.
+- `unit`: một trong `viên`, `gói`, `ml`, `tuýp`.
+- `dose`: liều thập phân dương cố định cho mỗi lần uống, dùng cùng đơn vị với `quantity`.
+- `state`: `active` hoặc `trash`.
+- `created-at`, `updated-at`: timestamp nếu thiết kế persistence đã phê duyệt yêu cầu; cách biểu diễn được hoãn lại.
 
-### Alarm occurrence consumption
+### Tiêu thụ alarm occurrence
 
-- `alarm-occurrence-id`: unique identifier for one alarm occurrence, used as idempotency key.
-- `medicine-id`: medicine reference.
-- `consumption-state`: records whether the occurrence has already been applied.
-- `processed-at`: optional processing timestamp; representation is deferred.
+- `alarm-occurrence-id`: định danh duy nhất cho một alarm occurrence, dùng làm khóa idempotency.
+- `medicine-id`: tham chiếu thuốc.
+- `consumption-state`: ghi nhận occurrence đã được áp dụng hay chưa.
+- `processed-at`: timestamp xử lý tùy chọn; cách biểu diễn được hoãn lại.
 
-### Invariants and transitions
+### Bất biến và chuyển trạng thái
 
-- `active(quantity >= 0)` → `active(quantity + added-quantity)` on valid positive stock addition.
-- `active(quantity)` → `active(max(0, quantity - dose))` on first valid confirm-taken occurrence.
-- `active(quantity)` → `active(quantity)` on duplicate confirm-taken occurrence.
-- `active` → `trash` on explicit Xóa/Ngưng uống.
-- `trash` → `active` on restore, retaining fields.
-- `trash` does not accept edit transitions.
-- `quantity = 0` does not imply `trash`.
+- `active(quantity >= 0)` → `active(quantity + added-quantity)` khi bổ sung tồn dương hợp lệ.
+- `active(quantity)` → `active(max(0, quantity - dose))` ở lần confirm-taken hợp lệ đầu tiên.
+- `active(quantity)` → `active(quantity)` ở alarm occurrence confirm-taken trùng lặp.
+- `active` → `trash` khi chủ động Xóa/Ngưng uống.
+- `trash` → `active` khi khôi phục, giữ nguyên các trường.
+- `trash` không chấp nhận chuyển trạng thái chỉnh sửa.
+- `quantity = 0` không đồng nghĩa với `trash`.
 
-## 6. Error Handling
+## 6. Xử lý lỗi
 
-| Condition | Required behavior |
+| Tình huống | Hành vi bắt buộc |
 | :--- | :--- |
-| Missing/empty name AND missing photo | `400 Bad Request`; no mutation |
-| Unsupported unit | `400 Bad Request`; no mutation |
-| Negative, zero or malformed added quantity | `400 Bad Request`; no mutation |
-| Invalid initial quantity/dose | `400 Bad Request`; no mutation; initial quantity `0` is valid, while dose `0` or negative is invalid |
-| Incompatible quantity/dose unit | `400 Bad Request`; no mutation |
-| Missing/invalid `alarm-occurrence-id` | `400 Bad Request`; no mutation |
-| Unknown medicine | `400 Bad Request`; no mutation |
-| Confirm-taken for trash medicine | `400 Bad Request`; no mutation |
-| Duplicate `alarm-occurrence-id` | Success; no second deduction |
-| Insufficient or zero stock on valid new confirmation | Success; clamp to zero; red warning |
-| Unknown trash record for restore | `400 Bad Request`; no mutation |
-| Edit request against trash medicine | `400 Bad Request`; no mutation |
-All boundary errors SHALL use ENG-02 exactly `{ error_code, message, request_id, timestamp }`; invalid input/image 400, failed auth 401, unexpected storage failure 500. AI operational failure after valid input returns 200 with null.
+| Tên thiếu/rỗng VÀ thiếu ảnh | `400 Bad Request`; không thay đổi |
+| Đơn vị không được hỗ trợ | `400 Bad Request`; không thay đổi |
+| Số lượng được thêm âm, bằng không hoặc sai định dạng | `400 Bad Request`; không thay đổi |
+| Số lượng/liều ban đầu không hợp lệ | `400 Bad Request`; không thay đổi; số lượng ban đầu `0` hợp lệ, trong khi liều `0` hoặc âm không hợp lệ |
+| Đơn vị số lượng/liều không tương thích | `400 Bad Request`; không thay đổi |
+| `alarm-occurrence-id` thiếu/không hợp lệ | `400 Bad Request`; không thay đổi |
+| Thuốc không tồn tại | `400 Bad Request`; không thay đổi |
+| Confirm-taken cho thuốc trong thùng rác | `400 Bad Request`; không thay đổi |
+| `alarm-occurrence-id` trùng lặp | Thành công; không trừ lần hai |
+| Tồn kho không đủ hoặc bằng 0 khi xác nhận mới hợp lệ | Thành công; kẹp về 0; cảnh báo đỏ |
+| Bản ghi thùng rác không tồn tại khi khôi phục | `400 Bad Request`; không thay đổi |
+| Yêu cầu chỉnh sửa thuốc trong thùng rác | `400 Bad Request`; không thay đổi |
 
-## 7. Acceptance Criteria
+Mọi lỗi ranh giới PHẢI dùng đúng ENG-02 `{ error_code, message, request_id, timestamp }`; đầu vào/ảnh không hợp lệ trả 400, xác thực thất bại trả 401, lỗi lưu trữ bất ngờ trả 500. Lỗi vận hành AI sau đầu vào hợp lệ trả 200 với null.
 
-1. A valid medicine with a supported unit, positive decimal quantity and fixed dose can be represented in the active list.
-2. Adding a positive compatible quantity increases, rather than replaces, current quantity.
-3. A medicine with initial quantity `0` can be created, remains in the active list, and displays a red warning.
-4. Adding a positive compatible quantity increases, rather than replaces, current quantity.
-5. A valid new alarm occurrence deducts exactly one dose and never produces a negative quantity.
-6. Repeating the same `alarm-occurrence-id` returns success without a second deduction.
-7. A valid confirmation with insufficient or zero quantity succeeds, clamps quantity to `0`, and displays the red warning.
-8. Negative, zero or malformed stock additions return `400 Bad Request` without mutation; zero or negative dose values also return `400 Bad Request` without mutation.
-9. Confirming a trash medicine returns `400 Bad Request` without mutation.
-10. Trash medicine can be viewed and restored, cannot be edited while in trash, and can be restored even when another record has the same name.
-11. All callers of the internal instance observe the same inventory; no user/device partition is introduced.
-12. No expiry, hard delete, complex audit, alarm scheduling or public deployment behavior is implemented under this Spec.
-13. Name-only legacy JSON/form-data, photo-only and both-field creation succeed; neither returns safe 400.
-14. Legacy missing photo fields read as null; response excludes photoPublicId.
-15. Both upload endpoints reject invalid/oversize images with 400 and missing key with 401 before external effects.
-16. Failed DB save after upload attempts cleanup of the new photo.
-17. Extraction returns trimmed <=120-character suggestion or null, without DB/media write.
-18. Missing Gemini config, malformed JSON, provider failure and 7-second timeout fall back safely.
-19. Dose-log folder/validation and frozen confirmation retain regression coverage.
+## 7. Tiêu chí chấp nhận
 
-## 8. Out of Scope
+1. Một thuốc hợp lệ với đơn vị được hỗ trợ, số lượng thập phân dương và liều cố định có thể được biểu diễn trong danh sách active.
+2. Thêm một số lượng tương thích dương sẽ tăng số lượng hiện tại thay vì thay thế nó.
+3. Một thuốc có số lượng ban đầu `0` có thể được tạo, vẫn nằm trong danh sách active và hiển thị cảnh báo đỏ.
+4. Thêm một số lượng tương thích dương sẽ tăng số lượng hiện tại thay vì thay thế nó.
+5. Một alarm occurrence mới hợp lệ trừ đúng một liều và không bao giờ tạo số lượng âm.
+6. Lặp lại cùng `alarm-occurrence-id` trả thành công mà không trừ lần hai.
+7. Một xác nhận hợp lệ với số lượng không đủ hoặc bằng 0 thành công, kẹp số lượng về `0` và hiển thị cảnh báo đỏ.
+8. Số lượng được thêm âm, bằng không hoặc sai định dạng trả `400 Bad Request` mà không thay đổi; liều bằng không hoặc âm cũng trả `400 Bad Request` mà không thay đổi.
+9. Xác nhận một thuốc trong thùng rác trả `400 Bad Request` mà không thay đổi.
+10. Thuốc trong thùng rác có thể được xem và khôi phục, không thể chỉnh sửa khi đang ở thùng rác, và có thể khôi phục ngay cả khi bản ghi khác trùng tên.
+11. Mọi bên gọi của instance nội bộ đều thấy cùng một inventory; không có phân vùng theo người dùng/thiết bị.
+12. Không có hành vi hết hạn, xóa vĩnh viễn, kiểm toán phức tạp, lập lịch báo thức hoặc triển khai công khai nào được triển khai theo Đặc tả này.
+13. Tạo bằng JSON/form-data legacy chỉ có tên, chỉ có ảnh và có cả hai trường đều thành công; không trường hợp nào trả 400 an toàn.
+14. Các trường ảnh legacy bị thiếu được đọc là null; response loại trừ photoPublicId.
+15. Cả hai endpoint upload đều từ chối ảnh không hợp lệ/quá lớn với 400 và thiếu key với 401 trước khi có tác động bên ngoài.
+16. Lưu DB thất bại sau upload sẽ cố gắng dọn ảnh mới.
+17. Trích xuất trả gợi ý đã trim <=120 ký tự hoặc null, không ghi DB/media.
+18. Thiếu cấu hình Gemini, JSON sai định dạng, lỗi nhà cung cấp và timeout 7 giây đều fallback an toàn.
+19. Thư mục/validation dose-log và xác nhận frozen giữ nguyên độ phủ hồi quy.
 
-- Creating, editing or scheduling alarms.
-- Number of doses per day and notification delivery.
-- Medication expiry tracking.
-- Permanent deletion from trash.
-- Complex audit history.
-- New authentication design, user accounts or device partitioning; existing API-key gate remains.
-- Public deployment or public access control.
-- AI drug lookup, drug interaction checking, diagnosis, prescription or treatment advice.
-- Database-specific schema, ORM decorators, Express routes, package changes and implementation commands.
-- Performance, throughput, latency and concurrency thresholds beyond preserving idempotency and quantity invariants.
+## 8. Ngoài phạm vi
 
-## Adversarial Quality Pass
+- Tạo, chỉnh sửa hoặc lập lịch báo thức.
+- Số lần uống mỗi ngày và gửi notification.
+- Theo dõi hạn sử dụng thuốc.
+- Xóa vĩnh viễn khỏi thùng rác.
+- Lịch sử kiểm toán phức tạp.
+- Thiết kế xác thực mới, tài khoản người dùng hoặc phân vùng thiết bị; cổng API-key hiện có được giữ.
+- Triển khai công khai hoặc kiểm soát truy cập công khai.
+- Tra cứu thuốc bằng AI, kiểm tra tương tác thuốc, chẩn đoán, kê đơn hoặc lời khuyên điều trị.
+- Schema đặc thù database, ORM decorator, route Express, thay đổi package và lệnh triển khai.
+- Ngưỡng hiệu năng, thông lượng, độ trễ và đồng thời ngoài việc giữ idempotency và bất biến số lượng.
 
-### Pre-mortem
+## Đợt đánh giá chất lượng đối kháng
 
-- **Finding:** Duplicate or concurrent confirm requests could deduct twice if the idempotency key is recorded after mutation.
-  - **Impact:** Incorrect inventory quantity.
-  - **Disposition:** `clarified rule` — REQ-007/NFR-002 require one successful deduction per `alarm-occurrence-id`; implementation must make the check-and-apply operation atomic according to the approved persistence design.
-- **Finding:** Unit mismatch could subtract `ml` from a `gói` quantity.
-  - **Impact:** Invalid stock state.
-  - **Disposition:** `clarified rule` — REQ-004/REQ-006/NFR-003 reject incompatible units; no implicit conversion.
-- **Finding:** Shared no-login instance could be exposed publicly without isolation.
-  - **Impact:** Any caller could observe or mutate the single inventory.
-  - **Disposition:** `deferred item` — internal-only deployment is locked for v1; public deployment requires a new review of authentication, authorization and data separation.
-- **Finding:** A trash record could be edited or confirmed as taken.
-  - **Impact:** Hidden records could mutate or lose lifecycle meaning.
-  - **Disposition:** `clarified rule` — REQ-009/REQ-010 and error table reject those operations.
+### Phân tích trước rủi ro
 
-### Domain walkthrough
+- **Phát hiện:** Các request xác nhận trùng lặp hoặc đồng thời có thể trừ hai lần nếu khóa idempotency được ghi sau khi thay đổi.
+  - **Tác động:** Số lượng inventory không chính xác.
+  - **Hướng xử lý:** `clarified rule` — REQ-007/NFR-002 yêu cầu một lần trừ thành công cho mỗi `alarm-occurrence-id`; triển khai phải biến thao tác kiểm tra-và-áp dụng thành nguyên tử theo thiết kế persistence đã phê duyệt.
+- **Phát hiện:** Đơn vị không khớp có thể trừ `ml` khỏi số lượng `gói`.
+  - **Tác động:** Trạng thái tồn kho không hợp lệ.
+  - **Hướng xử lý:** `clarified rule` — REQ-004/REQ-006/NFR-003 từ chối các đơn vị không tương thích; không chuyển đổi ngầm.
+- **Phát hiện:** Instance dùng chung không đăng nhập có thể bị phơi bày công khai mà không có cô lập.
+  - **Tác động:** Bất kỳ bên gọi nào cũng có thể quan sát hoặc thay đổi inventory duy nhất.
+  - **Hướng xử lý:** `deferred item` — triển khai chỉ nội bộ được khóa cho v1; triển khai công khai cần đánh giá mới về xác thực, phân quyền và tách biệt dữ liệu.
+- **Phát hiện:** Một bản ghi trong thùng rác có thể bị chỉnh sửa hoặc xác nhận đã uống.
+  - **Tác động:** Bản ghi ẩn có thể bị thay đổi hoặc mất ý nghĩa vòng đời.
+  - **Hướng xử lý:** `clarified rule` — REQ-009/REQ-010 và bảng lỗi từ chối các thao tác đó.
 
-- **Normal flow:** Create active medicine → add stock cumulatively → alarm occurrence confirms taken → deduct one dose → show active list and zero warning when applicable.
-- **Error flow:** Reject invalid quantity/unit/id/request with `400` and no mutation; duplicate occurrence succeeds without another deduction.
-- **Boundary/state transition:** Active ↔ trash only through explicit trash/restore actions; zero quantity does not trigger trash.
-- **Actor/authorization:** One internal shared instance; no login or partitioning in v1; public access is deferred.
-- **Duplicate/concurrency:** `alarm-occurrence-id` is the idempotency key; concrete performance/concurrency thresholds are deferred, but the at-most-one deduction invariant is mandatory.
-- **Data lifecycle:** Active record can move to trash and restore; no permanent delete or expiry lifecycle.
+### Đi lại theo nghiệp vụ
 
-## Feature Lock
+- **Luồng bình thường:** Tạo thuốc active → bổ sung tồn lũy kế → alarm occurrence xác nhận đã uống → trừ một liều → hiển thị danh sách active và cảnh báo số lượng bằng 0 khi áp dụng.
+- **Luồng lỗi:** Từ chối số lượng/đơn vị/id/request không hợp lệ với `400` và không thay đổi; occurrence trùng lặp thành công mà không trừ thêm.
+- **Ranh giới/chuyển trạng thái:** Active ↔ trash chỉ qua thao tác xóa/khôi phục tường minh; số lượng bằng 0 không kích hoạt thùng rác.
+- **Tác nhân/phân quyền:** Một instance nội bộ dùng chung; không đăng nhập hoặc phân vùng trong v1; truy cập công khai được hoãn lại.
+- **Trùng lặp/đồng thời:** `alarm-occurrence-id` là khóa idempotency; các ngưỡng hiệu năng/đồng thời cụ thể được hoãn lại, nhưng bất biến trừ tối đa một lần là bắt buộc.
+- **Vòng đời dữ liệu:** Bản ghi active có thể chuyển vào thùng rác và khôi phục; không có vòng đời xóa vĩnh viễn hoặc hết hạn.
 
-- **Locked scope:** Single-instance shared medicine inventory with supported units, fixed dose, cumulative stock addition, idempotent alarm-occurrence deduction, zero floor/red warning, active/trash/restore lifecycle, safe ENG-02 errors, optional photo and visible-label name suggestion.
-- **Deferred work:** Alarm scheduling and number of doses per day, notifications, expiry, permanent deletion, complex audit, user/device partitioning, public deployment, performance/concurrency thresholds, drug lookup, diagnosis and medical advice. The existing static API-key gate is retained; this extension does not create a new authentication scheme.
-- **Change path:** `/sdd-update --feature=medicine-inventory --artifact=spec --bump=<patch|minor|major> --reason="..."`
-- **Lock boundary:** Feature/sprint only; this does not lock unrelated project work.
+## Khóa tính năng
 
-## Migration and rollback
+- **Phạm vi đã khóa:** Inventory thuốc dùng chung một instance với các đơn vị được hỗ trợ, liều cố định, bổ sung tồn lũy kế, trừ tồn idempotent theo alarm occurrence, sàn 0/cảnh báo đỏ, vòng đời active/trash/khôi phục, lỗi ENG-02 an toàn, ảnh tùy chọn và gợi ý tên từ nhãn hiển thị.
+- **Công việc hoãn lại:** Lập lịch báo thức và số lần uống mỗi ngày, notification, hết hạn, xóa vĩnh viễn, kiểm toán phức tạp, phân vùng người dùng/thiết bị, triển khai công khai, ngưỡng hiệu năng/đồng thời, tra cứu thuốc, chẩn đoán và lời khuyên y tế. Cổng API-key tĩnh hiện có được giữ; phần mở rộng này không tạo cơ chế xác thực mới.
+- **Đường thay đổi:** `/sdd-update --feature=medicine-inventory --artifact=spec --bump=<patch|minor|major> --reason="..."`
+- **Ranh giới khóa:** Chỉ feature/sprint; điều này không khóa công việc dự án không liên quan.
 
-- Breaking response: clients must support name=null and nullable photoUrl; JSON name-only requests remain compatible. No migration/backfill was run; old image fields default at read.
-- Before live migration require backup/checkpoint. Rollback to name-required code/clients needs identifying photo-only records and Human disposition (supply names or retain compatible reader); never silently drop records/photos.
-- Known inherited limitation: WebP VP8X-header-only input may pass structural checks; not full image decoding. This remains a review risk, not proof that every malformed image is rejected.
+## Di chuyển và hoàn tác
 
-## Changelog
+- Thay đổi phá vỡ tương thích ở response: client phải hỗ trợ name=null và photoUrl nullable; request JSON chỉ có tên vẫn tương thích. Không chạy migration/backfill; các trường ảnh cũ mặc định khi đọc.
+- Trước khi migration thật cần backup/checkpoint. Hoàn tác về code/client yêu cầu tên cần xác định các bản ghi chỉ có ảnh và quyết định của con người (cung cấp tên hoặc giữ reader tương thích); không bao giờ âm thầm xóa bản ghi/ảnh.
+- Hạn chế kế thừa đã biết: đầu vào WebP chỉ có header VP8X có thể vượt qua kiểm tra cấu trúc; không giải mã toàn bộ ảnh. Đây vẫn là rủi ro đánh giá, không phải bằng chứng rằng mọi ảnh sai định dạng đều bị từ chối.
 
-- **1.0.0:** Photo/AI extension recorded after implementation; nullable-name response is a breaking public DTO change; REQ-012–016, NFR-008–010, AC13–19; prior IDs retained.
-- **0.1.2:** Removed the obsolete initial-zero contradiction note from REQ-003 and aligned the recommendation with the resolved initial-zero rule.
+## Lịch sử thay đổi
 
-## Change Impact Record — Photo & AI Extraction
+- **1.0.0:** Ghi nhận phần mở rộng Ảnh/AI sau triển khai; response tên nullable là thay đổi DTO công khai phá vỡ tương thích; REQ-012–016, NFR-008–010, AC13–19; các ID trước đó được giữ.
+- **0.1.2:** Xóa ghi chú mâu thuẫn lỗi thời về số lượng ban đầu bằng 0 khỏi REQ-003 và căn chỉnh khuyến nghị với quy tắc số lượng ban đầu bằng 0 đã giải quyết.
 
-- **Changed intent, requirement, architecture, or task assumption:** Đối chiếu extension đã merge: name-or-photo, upload chung, Gemini extraction fail-safe.
-- **Feature Lock boundary affected:** Thêm ảnh và visible-name extraction; không đổi tồn kho/lifecycle/occurrence semantics.
-- **Material state-change classification:** Public response, persistence schema, runtime config, external processing; lần này chỉ sửa tài liệu.
-- **Downstream artifacts invalidated:** Approval mới cho phần extension ở Context/Spec/Plan/Tasks/profile đang PENDING; lịch sử cũ không bị xóa. Không thay source/tests.
-- **Required trace, test, and sync actions:** Trace và post-code Photo/AI; tsc/eslint/vitest PASS 11 files, 76 tests; /sdd-sync: N/A vì frozen contract giữ nguyên.
-- **Review follow-up:** Human review revised artifacts/reports; không tạo grant hồi tố.
+## Bản ghi tác động thay đổi — Ảnh & Trích xuất AI
 
-## Previous Human Review — phạm vi cũ (SPEC v0.1.2 only)
+- **Ý định, yêu cầu, kiến trúc hoặc giả định nhiệm vụ đã thay đổi:** Đối chiếu phần mở rộng đã merge: tên-hoặc-ảnh, upload chung, trích xuất Gemini an toàn khi lỗi.
+- **Ranh giới Khóa tính năng bị ảnh hưởng:** Thêm ảnh và trích xuất tên hiển thị; không đổi tồn kho/vòng đời/ngữ nghĩa occurrence.
+- **Phân loại thay đổi trạng thái vật chất:** Response công khai, schema persistence, cấu hình runtime, xử lý bên ngoài; lần này chỉ sửa tài liệu.
+- **Artifact downstream bị vô hiệu:** Phê duyệt mới cho phần mở rộng ở Context/Spec/Plan/Tasks/profile đang PENDING; lịch sử cũ không bị xóa. Không thay source/tests.
+- **Hành động trace, test và sync bắt buộc:** Trace và post-code Ảnh/AI; tsc/eslint/vitest PASS 11 file, 76 test; /sdd-sync: N/A vì frozen contract giữ nguyên.
+- **Theo dõi đánh giá:** Đánh giá của con người đối với artifact/report đã sửa; không tạo grant hồi tố.
 
-- **Status:** APPROVED & LOCKED
-- **Decision:** Phê duyệt Spec v0.1.2; initial quantity 0 hợp lệ và hiển thị cảnh báo đỏ; stock addition 0/âm/sai định dạng và dose 0/âm trả 400 Bad Request
-- **Reviewer:** Bin
-- **Reviewed at:** 2026-11-23T22:47:19+07:00
-- **Follow-up:** /sdd-plan --feature=medicine-inventory
+## Đánh giá trước đây của con người — phạm vi cũ (chỉ SPEC v0.1.2)
 
-## AI Agent Recommendation
+- **Trạng thái:** APPROVED & LOCKED
+- **Quyết định:** Phê duyệt Spec v0.1.2; số lượng ban đầu 0 hợp lệ và hiển thị cảnh báo đỏ; bổ sung tồn 0/âm/sai định dạng và liều 0/âm trả 400 Bad Request
+- **Người đánh giá:** Bin
+- **Thời điểm đánh giá:** 2026-11-23T22:47:19+07:00
+- **Theo dõi tiếp:** /sdd-plan --feature=medicine-inventory
 
-- **Status:** PENDING HUMAN REVIEW
-- **Scope:** SPEC v1.0.0 — Photo & AI
-- **Recommendation:** Review phần mở rộng Photo & AI Extraction và các giới hạn đã ghi; implementation đã merge không tự cấp approval cho artifact mới.
-- **Evidence:** Merged source/tests; current 76/76 PASS.
-- **Risks and assumptions:** Nullable-name compatibility; VP8X limitation; no live integration.
-- **Alternatives considered:** Ghi extension trong feature hiện có để tránh chia đôi contract; giữ requirement/task ID cũ và lịch sử hoàn thành.
-- **Required human decision:** Human ghi APPROVED, REVISE hoặc REJECTED qua /sdd-review cho artifact này trước downstream execution.
+## Khuyến nghị của AI Agent
 
-## Human Final Review
+- **Trạng thái:** PENDING HUMAN REVIEW
+- **Phạm vi:** SPEC v1.0.0 — Ảnh & AI
+- **Khuyến nghị:** Đánh giá phần mở rộng Ảnh & Trích xuất AI và các giới hạn đã ghi; implementation đã merge không tự cấp phê duyệt cho artifact mới.
+- **Bằng chứng:** Source/tests đã merge; hiện tại 76/76 PASS.
+- **Rủi ro và giả định:** Tương thích tên nullable; hạn chế VP8X; không có tích hợp thật.
+- **Phương án thay thế đã cân nhắc:** Ghi phần mở rộng trong feature hiện có để tránh chia đôi contract; giữ requirement/task ID cũ và lịch sử hoàn thành.
+- **Quyết định cần con người:** Con người ghi APPROVED, REVISE hoặc REJECTED qua /sdd-review cho artifact này trước khi thực thi downstream.
 
-- **Status:** PENDING
-- **Decision:**
-- **Reviewer:**
-- **Reviewed at:**
-- **Follow-up:** Review cùng trace/post-code Photo & AI; không cấp execution grant từ tài liệu này.
+## Đánh giá cuối cùng của con người
+
+- **Trạng thái:** PENDING
+- **Quyết định:**
+- **Người đánh giá:**
+- **Thời điểm đánh giá:**
+- **Theo dõi tiếp:** Đánh giá cùng trace/post-code Ảnh & AI; không cấp execution grant từ tài liệu này.

@@ -1,4 +1,4 @@
-# Post-code Review Report — medicine-inventory T004
+# Báo cáo đánh giá sau code — medicine-inventory T004
 
 - Feature: `medicine-inventory`
 - Task: `T004 — Implement Express và Zod interface`
@@ -8,7 +8,7 @@
 - Runtime identity/enforcement: `UNVERIFIED`
 - Frozen contract consumed: `alarm-occurrence-confirmation-v1` v1.0.0
 
-## Changed boundary
+## Ranh giới thay đổi
 
 T004 thay đổi đúng boundary `src/interface/http/` và không mở rộng sang domain, usecase, infrastructure, package hoặc runtime configuration.
 
@@ -30,7 +30,7 @@ Implementation gồm:
 
 Interface giữ boundary internal shared instance và không thêm authentication, user/device partition hoặc public access control.
 
-## Requirement coverage
+## Độ phủ yêu cầu
 
 - `REQ-001`: `medicine-schemas.ts` kiểm tra name, quantity, unit và dose; controller create gọi `CreateMedicineUseCase`.
 - `REQ-002`: schema từ chối name rỗng, quantity âm/không hữu hạn và dose không dương; `error-mapper.ts` map lỗi validation thành 400.
@@ -52,7 +52,7 @@ Non-functional coverage:
 - `NFR-004`: error mapper không trả stack trace, secret hoặc provider/driver detail.
 - `NFR-005`: không thêm authentication hoặc multi-user separation; route là internal boundary theo locked scope.
 
-## Exact approved commands and results
+## Lệnh đã phê duyệt chính xác và kết quả
 
 | Command | Result | Evidence |
 | :--- | :--- | :--- |
@@ -62,7 +62,7 @@ Non-functional coverage:
 
 Vitest hiện chỉ xác nhận test runner có thể chạy; chưa chứng minh behavior HTTP vì chưa có test files.
 
-## Lint / audit / trace / sync status
+## Trạng thái lint / audit / trace / sync
 
 - Lint: `PASS` — `npx eslint .` đạt sau khi sửa lỗi unused parameter.
 - Audit: `PENDING HUMAN REVIEW` — report đang chờ quyết định Human; chưa có audit finding độc lập.
@@ -70,7 +70,7 @@ Vitest hiện chỉ xác nhận test runner có thể chạy; chưa chứng minh
 - Sync: `NOT APPLICABLE` cho producer contract trong T004; interface chỉ consume `alarm-occurrence-id` theo contract frozen và không thay đổi producer shape. `/sdd-sync` cần xem xét ở integration nếu phát hiện drift.
 - Post-code review: `PENDING HUMAN REVIEW`.
 
-## Residual risk
+## Rủi ro tồn dư
 
 1. `tests/` chưa có test files; route status, request validation, safe errors, presenter output và controller mapping chưa có behavioral evidence.
 2. Error mapper trả HTTP 500 cho lỗi không xác định, nhưng chưa có integration test chứng minh response không lộ thông tin nhạy cảm.
@@ -79,7 +79,7 @@ Vitest hiện chỉ xác nhận test runner có thể chạy; chưa chứng minh
 5. No-login internal boundary là product decision, không phải authentication mechanism; public deployment vẫn deferred.
 6. `request_id` và `timestamp` chưa được thêm vào response error vì exact transport error schema chưa được triển khai trong scope hiện tại; cần đối chiếu khi hoàn thiện interface contract/integration.
 
-## Required Human decision
+## Quyết định cần con người
 
 Human reviewer cần xác nhận một trong các quyết định sau:
 
@@ -89,7 +89,7 @@ Human reviewer cần xác nhận một trong các quyết định sau:
 
 Khuyến nghị Human review tập trung vào safe 400 error contract, no-login internal boundary, route/controller mapping và việc chưa có behavioral tests.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
 - Status: `PENDING HUMAN REVIEW`
 - Scope: Post-code review cho T004 và 5 file trong `src/interface/http/`.
@@ -99,7 +99,7 @@ Khuyến nghị Human review tập trung vào safe 400 error contract, no-login 
 - Alternatives considered: Không truy cập repository trực tiếp từ controller; không thêm framework/package; không thêm authentication; không tạo fallback idempotency key; không coi no-tests run là behavior evidence.
 - Required human decision: Human owner quyết định `APPROVED`, `REVISE` hoặc `REJECTED` cho post-code review.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
 - Status: `APPROVED`
 - Decision: Phê duyệt post-code review cho T004 (Express và Zod interface)

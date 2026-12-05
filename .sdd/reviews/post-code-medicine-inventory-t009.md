@@ -1,16 +1,16 @@
-# Post-code Delivery Review — medicine-inventory
+# Đánh giá giao hàng sau code — medicine-inventory
 
 - Feature: `medicine-inventory`
 - Task: `T009 — Post-code review và sync-back delivery`
 - Scope: delivery review and evidence reconciliation for T001–T008
 - Review status: `APPROVED`
-- Delivery readiness: `READY` for the approved internal scope; not a claim of live Atlas or HTTP E2E verification
+- Mức sẵn sàng giao hàng: `READY` cho phạm vi nội bộ đã phê duyệt; không phải tuyên bố đã kiểm chứng Atlas thật hoặc HTTP E2E.
 - Runtime identity/enforcement: `UNVERIFIED`
 - Specification: v0.1.2 (`APPROVED & LOCKED`)
 - Plan: v0.1.0 (`APPROVED`)
 - Frozen shared contract: `alarm-occurrence-confirmation-v1` v1.0.0
 
-## Delivery boundary and changed files by completed task
+## Ranh giới giao hàng và file thay đổi theo task đã hoàn thành
 
 - T002 domain: `src/domain/medicine.ts`, `medicine-unit.ts`, `quantity.ts`, `domain-error.ts`.
 - T003 usecase/ports: 10 approved files in `src/usecase/`.
@@ -21,19 +21,19 @@
 - T008 validation: no source changes.
 - T009 reconciles delivery evidence only.
 
-## Requirement and trace summary
+## Tóm tắt yêu cầu và trace
 
 The approved trace reports are:
 
 - `.sdd/reviews/trace-medicine-inventory-t003.md` — Human approved; documented unit-test gap accepted downstream.
 - `.sdd/reviews/trace-medicine-inventory-t004.md` — Human approved; HTTP tests/composition evidence limitations accepted downstream.
-- `.sdd/reviews/trace-medicine-inventory-t005.md` — Human approved; Atlas persistence/concurrency testing requiring a real test environment is deferred to separately checkpointed work.
+- `.sdd/reviews/trace-medicine-inventory-t005.md` — Đã được con người phê duyệt; việc kiểm thử persistence/đồng thời trên Atlas cần môi trường test thật được hoãn sang công việc có checkpoint riêng.
 - `.sdd/reviews/trace-medicine-inventory-t006.md` — Human approved; composition integration test gap accepted for T007.
-- `.sdd/reviews/trace-medicine-inventory-t007.md` — Human approved; nine domain/usecase unit tests accepted for the approved test-only scope, with Atlas-required tests explicitly separated.
+- `.sdd/reviews/trace-medicine-inventory-t007.md` — Đã được con người phê duyệt; chín unit test domain/usecase được chấp nhận cho phạm vi chỉ-kiểm-thử đã phê duyệt, với các test cần Atlas được tách riêng rõ ràng.
 
-Coverage is source- and unit-test-mapped for medicine creation, validation, zero warning, cumulative stock, metadata update, confirm-taken domain behavior, trash and restore. The test suite does not cover HTTP end-to-end behavior or actual MongoDB persistence/atomic concurrency.
+Độ phủ được ánh xạ theo source và unit test cho việc tạo thuốc, validation, cảnh báo số lượng 0, bổ sung tồn lũy kế, cập nhật metadata, hành vi miền confirm-taken, thùng rác và khôi phục. Bộ test không bao phủ hành vi HTTP end-to-end hoặc persistence/đồng thời nguyên tử thực tế trên MongoDB.
 
-## Exact approved validation commands and final results
+## Lệnh kiểm chứng đã phê duyệt chính xác và kết quả cuối
 
 T008 ran the approved commands after T007:
 
@@ -43,42 +43,42 @@ T008 ran the approved commands after T007:
 | `npx eslint .` | PASS, exit code 0 | No lint errors |
 | `npx vitest run --passWithNoTests` | PASS, exit code 0 | 2 test files, 9 tests passed |
 
-The test suite uses in-memory test doubles. A passing test run does not prove MongoDB transaction, unique index, concurrent idempotency, live Atlas, or HTTP integration behavior.
+Bộ test dùng test double in-memory. Một lần chạy test PASS không chứng minh transaction MongoDB, unique index, idempotency đồng thời, Atlas thật hoặc hành vi tích hợp HTTP.
 
-## Lint / audit / trace / sync status
+## Trạng thái lint / audit / trace / sync
 
 - Lint: `PASS` — `npx eslint .`.
 - Tests: `PASS` — 2 files, 9 tests.
-- Trace: persisted trace reports for T003–T007 have Human dispositions recorded; no automated claim of complete runtime coverage is made.
-- Sync: `APPLIED` at T006 and reconciled at T009. `.sdd/shared_context.md` records producer `Alarm feature`, consumer `Inventory / ConfirmTakenUseCase`, contract v1.0.0 `FROZEN`, compatible stable `alarm-occurrence-id`; shape/version unchanged. The feature registry `.sdd/README.md` now reflects implementation with delivery review pending.
-- Security audit: no separate security-scan command is approved in the Architecture Profile; this report is not a substitute for such a scan.
+- Trace: các báo cáo trace đã lưu cho T003–T007 có quyết định của con người; không đưa ra tuyên bố tự động về độ phủ runtime đầy đủ.
+- Sync: `APPLIED` tại T006 và đối soát tại T009. `.sdd/shared_context.md` ghi nhận producer `Alarm feature`, consumer `Inventory / ConfirmTakenUseCase`, contract v1.0.0 `FROZEN`, `alarm-occurrence-id` ổn định và tương thích; shape/version không đổi. Sổ đăng ký feature `.sdd/README.md` hiện phản ánh implementation với đánh giá giao hàng đang chờ.
+- Kiểm toán bảo mật: không có lệnh quét bảo mật riêng nào được phê duyệt trong Hồ sơ kiến trúc; báo cáo này không thay thế cho lần quét đó.
 - Delivery review: `APPROVED` — Bin, 2026-11-25; residual Atlas/HTTP integration gaps explicitly accepted for later separately checkpointed work.
 
-## Residual risks and accepted limitations
+## Rủi ro tồn dư và hạn chế được chấp nhận
 
-1. There are no Atlas-backed integration tests. Mongoose persistence behavior, Decimal128 round-trip, transaction rollback, unique-index creation and concurrent duplicate handling remain unverified against a database.
-2. The MongoDB Atlas Replica Set/transaction assumption was Human-confirmed but not verified by a real connection. No database was contacted and no migration or production data operation was performed.
-3. HTTP routes, Zod errors, safe error responses and composition have no end-to-end tests.
-4. The no-login/shared-instance behavior is for internal use only; it is not authentication or a public security boundary.
+1. Không có integration test dựa trên Atlas. Hành vi persistence Mongoose, round-trip Decimal128, rollback transaction, tạo unique index và xử lý trùng lặp đồng thời vẫn chưa được kiểm chứng trên database thật.
+2. Giả định Replica Set/transaction của MongoDB Atlas đã được con người xác nhận nhưng chưa được kiểm chứng bằng kết nối thật. Không có database nào được kết nối và không có migration hay thao tác dữ liệu production nào được thực hiện.
+3. Route HTTP, lỗi Zod, response lỗi an toàn và composition chưa có test end-to-end.
+4. Hành vi không đăng nhập/instance dùng chung chỉ dành cho nội bộ; đây không phải xác thực hay ranh giới bảo mật công khai.
 5. Runtime identity/enforcement remains `UNVERIFIED`.
-6. The feature does not claim public deployment readiness, production readiness, or proof of live persistence atomicity.
-7. Atlas-backed persistence/concurrency testing, if pursued, requires a separate task, approved test environment and persisted Human checkpoint.
+6. Tính năng không tuyên bố sẵn sàng triển khai công khai, sẵn sàng production hoặc bằng chứng về tính nguyên tử của persistence thật.
+7. Việc kiểm thử persistence/đồng thời trên Atlas, nếu được thực hiện, cần một task riêng, môi trường test được phê duyệt và checkpoint của con người được lưu.
 
-## Required Human decision
+## Quyết định cần con người
 
-The Human project owner should decide whether to accept the internal-scope delivery with the documented residual risks, or request additional bounded work before marking delivery ready. Approval of this report must not be interpreted as confirmation that live Atlas behavior or HTTP end-to-end behavior was verified.
+Chủ dự án (con người) nên quyết định chấp nhận giao hàng phạm vi nội bộ với các rủi ro tồn dư đã ghi, hoặc yêu cầu thêm công việc có giới hạn trước khi đánh dấu giao hàng sẵn sàng. Việc phê duyệt báo cáo này không được hiểu là xác nhận hành vi Atlas thật hoặc HTTP end-to-end đã được kiểm chứng.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
 - Status: `PENDING HUMAN REVIEW`
 - Scope: Final post-code delivery review and evidence reconciliation for medicine-inventory T001–T008.
-- Recommendation: Consider accepting the current internal-scope implementation and nine unit tests only with explicit recognition that Atlas persistence/concurrency and HTTP end-to-end behavior are unverified. Keep any real Atlas testing in a separate approved task with its own environment and checkpoint. Do not declare delivery `READY` until Human reviews this report and accepts or remediates the listed residual risks.
+- Khuyến nghị: Cân nhắc chấp nhận implementation phạm vi nội bộ hiện tại và chín unit test chỉ khi thừa nhận rõ rằng persistence/đồng thời Atlas và hành vi HTTP end-to-end chưa được kiểm chứng. Giữ mọi kiểm thử Atlas thật trong một task được phê duyệt riêng với môi trường và checkpoint riêng. Không tuyên bố giao hàng `READY` cho đến khi con người đánh giá báo cáo này và chấp nhận hoặc khắc phục các rủi ro tồn dư đã liệt kê.
 - Evidence: `.sdd/features/medicine-inventory/TASKS.md` records T001–T008 complete; T003–T007 trace reports and post-code reports exist; T006 sync evidence is persisted in `.sdd/shared_context.md`; T008 validation commands all passed; Vitest reports two files/nine tests.
-- Risks and assumptions: No live database connection or migration occurred; the cluster Replica Set assumption is not runtime verified; test doubles do not prove concurrency atomicity; application routes were not exercised end-to-end.
-- Alternatives considered: Do not connect to production Atlas; do not claim `--passWithNoTests` without the observed nine tests (the flag merely permits zero); do not invent a security scan or performance threshold; do not add deferred features.
-- Required human decision: Approve, revise or reject this final delivery report and state whether the documented limitations are accepted for the internal delivery boundary.
+- Rủi ro và giả định: Không có kết nối database thật hoặc migration; giả định Replica Set của cluster chưa được kiểm chứng runtime; test double không chứng minh tính nguyên tử đồng thời; route ứng dụng chưa được chạy end-to-end.
+- Phương án thay thế đã cân nhắc: Không kết nối Atlas production; không tuyên bố `--passWithNoTests` khi chưa có chín test quan sát được (flag chỉ cho phép zero); không bịa ra lần quét bảo mật hoặc ngưỡng hiệu năng; không thêm feature đã hoãn.
+- Quyết định cần con người: Phê duyệt, sửa hoặc từ chối báo cáo giao hàng cuối cùng này và nêu rõ các hạn chế đã ghi có được chấp nhận cho ranh giới giao hàng nội bộ hay không.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
 - Status: `APPROVED`
 - Decision: Phê duyệt delivery report T009 và hoàn tất feature medicine-inventory (T001–T009); chấp nhận các residual gaps về MongoDB Atlas/HTTP E2E cho giai đoạn tích hợp thực tế sau

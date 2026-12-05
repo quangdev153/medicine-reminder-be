@@ -1,396 +1,404 @@
-# Tasks — dose-log
+# Nhiệm vụ — dose-log
 
-- Version: 0.1.0
-- Status: APPROVED
+- Phiên bản: 0.1.0
+- Trạng thái: APPROVED
 - Feature: `dose-log`
 - Context: `.sdd/features/dose-log/CONTEXT.md` — `APPROVED`
-- Specification: `.sdd/features/dose-log/SPEC.md` v0.1.0 — `APPROVED & LOCKED`; top-level dependency evidence and exact command results reconciled in authorized update on 2026-11-27, Human review block unchanged.
-- Plan: `.sdd/features/dose-log/PLAN.md` v0.1.0 — `APPROVED`; the persisted Human Final Review additionally resolves the four design decisions recorded at its end.
-- Architecture Profile: `.sdd/architecture-profile.md` v1.0.0 — `APPROVED`; Express, Mongoose, Zod, Vitest, `cloudinary`, `multer`, `@types/multer`, and the three exact verification commands are approved. The upload packages are installed and baseline commands passed.
+- Specification: `.sdd/features/dose-log/SPEC.md` v0.1.0 — `APPROVED & LOCKED`; bằng chứng dependency cấp header và kết quả exact command đã được đối chiếu trong lần cập nhật được ủy quyền ngày 2026-11-27, block Human review không đổi.
+- Plan: `.sdd/features/dose-log/PLAN.md` v0.1.0 — `APPROVED`; Human Final Review đã persist còn giải quyết thêm bốn quyết định thiết kế ghi ở cuối Plan.
+- Architecture Profile: `.sdd/architecture-profile.md` v1.0.0 — `APPROVED`; Express, Mongoose, Zod, Vitest, `cloudinary`, `multer`, `@types/multer`, và ba exact verification command được approved. Các package upload đã cài và baseline command đã PASS.
 - Project Ownership: `solo`
 - Agent Execution: `direct`
 - Decision owner: Human project owner — Bin
-- Execution note: Task readiness does not issue execution grants. Only `/add-execute` may issue a task-bound grant after preflight and Human checkpoint.
+- Execution note: Task readiness không cấp quyền thực thi. Chỉ `/add-execute` có thể cấp grant gắn với task sau preflight và Human checkpoint.
 
-## Task order and dependency graph
+## Thứ tự task và đồ thị phụ thuộc
 
 ```text
 T001 ──> T002 ──> T003 ──> T004 ──> T005 ──> T006 ──> T007 ──> T008
 ```
 
-- `T001`: expose fixed inventory dose through a clean application port without changing the frozen alarm-occurrence contract.
-- `T002`: implement dose-log persistence and uniqueness by alarm occurrence.
-- `T003`: implement Cloudinary upload/delete adapter and bounded Multer memory upload validation.
-- `T004`: implement create-dose-log orchestration, idempotency, fixed-dose snapshot and approved side-effect ordering.
-- `T005`: implement protected HTTP routes, DTO/error mapping and application composition.
-- `T006`: implement history and daily summary queries.
-- `T007`: add feature tests for behavior, errors, duplicate/concurrency and side-effect boundaries.
-- `T008`: run exact approved verification commands, trace/sync decision and persisted post-code security review.
+- `T001`: công bố fixed inventory dose qua một application port sạch mà không thay đổi contract alarm-occurrence đã frozen.
+- `T002`: triển khai persistence dose-log và tính duy nhất theo alarm occurrence.
+- `T003`: triển khai adapter upload/delete Cloudinary và validation upload Multer bounded trong memory.
+- `T004`: triển khai orchestration create-dose-log, idempotency, fixed-dose snapshot và thứ tự side effect đã approved.
+- `T005`: triển khai HTTP route được bảo vệ, ánh xạ DTO/lỗi và composition ứng dụng.
+- `T006`: triển khai truy vấn lịch sử và bản tổng hợp ngày.
+- `T007`: thêm test của feature cho hành vi, lỗi, duplicate/concurrency và boundary side effect.
+- `T008`: chạy exact approved verification command, quyết định trace/sync và post-code security review đã persist.
 
-## Human Execution Checkpoint
+## Điểm kiểm soát thực thi của con người
 
 - **Status:** APPROVED
 - **Reviewer:** Bin
 - **Reviewed at:** 2026-11-27T18:57:26+07:00
-- **Approved tasks:** dose-log implementation, dependency use, HTTP behavior, persistence and Cloudinary external side effects, protected route composition, tests and post-code review as bounded by SPEC v0.1.0 and PLAN v0.1.0.
-- **Approved material scope:** Immutable dose log with one JPEG/PNG/WebP image up to 5 MB; fixed inventory `dose`; occurrence idempotency; Cloudinary standard public image upload to `medicine-reminder/dose-logs`; best-effort cleanup; descriptive daily summary; ENG-02 errors.
-- **Earlier persisted Plan decisions (T004 dose source and inventory integration superseded by its task-specific checkpoint below):** Idempotency check precedes medicine lookup/upload; same-medicine duplicate returns the existing record (200), different-medicine reuse returns 409; then resolve medicine (404), upload, invoke idempotent inventory deduction, and persist DoseLog. If deduction or persistence fails, best-effort delete the newly uploaded image and return ENG-02; retries must not deduct twice. Fixed dose is read via a medicine-inventory Port/Adapter, never by importing its Mongoose model into dose-log usecases. Use Cloudinary `resource_type=image`, `type=upload`, HTTPS `secure_url`, no signed URL in MVP. Multer uses `memoryStorage`, 5 MB limit, MIME whitelist and magic-byte validation before upload.
-- **T002-specific checkpoint approval:** Bin, Human project owner, explicitly approves T002 to create a standalone Mongoose schema/model for `DoseLog` and its indexes, including a unique index on `alarmOccurrenceId` and query indexes on `medicineId` and intake time. This approval does not authorize modifying the frozen `medicine-inventory` schema or contract and does not authorize a data migration or operation on existing data.
-- **Boundary:** Only task-specific paths below; no database migration/live Atlas operation, deployment, auth redesign, frozen contract mutation, or unapproved package/command.
+- **Approved tasks:** Implementation dose-log, sử dụng dependency, hành vi HTTP, persistence và external side effect Cloudinary, composition route được bảo vệ, test và post-code review trong phạm vi của SPEC v0.1.0 và PLAN v0.1.0.
+- **Approved material scope:** Dose log bất biến với một ảnh JPEG/PNG/WebP tới 5 MB; fixed inventory `dose`; idempotency occurrence; Cloudinary standard public image upload vào `medicine-reminder/dose-logs`; cleanup best-effort; bản tổng hợp ngày mô tả; lỗi ENG-02.
+- **Earlier persisted Plan decisions (nguồn liều T004 và integration inventory bị thay thế bởi checkpoint riêng của task bên dưới):** Kiểm tra idempotency đứng trước lookup medicine/upload; duplicate cùng medicine trả bản ghi hiện có (200), tái sử dụng khác medicine trả 409; rồi resolve medicine (404), upload, gọi trừ tồn kho idempotent, và persist DoseLog. Nếu trừ tồn hay persist thất bại, xóa ảnh vừa upload best-effort và trả ENG-02; retry không được trừ hai lần. Fixed dose được đọc qua Port/Adapter medicine-inventory, không bao giờ import Mongoose model của nó vào usecase dose-log. Dùng Cloudinary `resource_type=image`, `type=upload`, HTTPS `secure_url`, không signed URL trong MVP. Multer dùng `memoryStorage`, giới hạn 5 MB, whitelist MIME và kiểm tra magic-byte trước upload.
+- **T002-specific checkpoint approval:** Bin, Human project owner, approve rõ cho T002 tạo standalone Mongoose schema/model cho `DoseLog` cùng các index của nó, gồm unique index trên `alarmOccurrenceId` và index truy vấn trên `medicineId` và thời điểm uống. Approval này không cho phép sửa schema hay contract đã frozen của `medicine-inventory` và không cho phép data migration hay thao tác trên dữ liệu hiện có.
+- **Boundary:** Chỉ các đường dẫn theo task bên dưới; không migration DB/thao tác Atlas thật, deploy, thiết kế lại auth, thay đổi frozen contract, hay package/command chưa approved.
 
-## Task records
+## Bản ghi task
 
-### [x] T001 — Expose medicine fixed-dose lookup through an application port
-- Intent reference: Intent Packet DoD; `@ears .sdd/features/dose-log/SPEC.md#REQ-004`, `#REQ-005`, `#NFR-002`; Plan Q2 and Human resolution in Plan review.
-- Input and expected outcome: Existing medicine-inventory domain/repository and composition. Provide a usecase-level interface plus an `src/infra/mongodb/` adapter method that resolves medicine existence and domain `Medicine.dose` for `medicineId`, with a stable not-found outcome. Dose-log never imports inventory Mongoose models or accesses persistence directly; adapter mapping remains in infra.
-- Layer and file boundary: `src/usecase/` inventory lookup port/usecase, `src/infra/mongodb/` fixed-dose reader adapter, and narrowly required exports/composition integration in `src/shared/medicine-inventory-composition.ts`; no frozen contract or schema mutation. Verification commands run local typecheck/lint/unit tests only; no live DB connection or database mutation.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: none`.
-- Estimated effort: 2–3 hours.
+### [x] T001 — Công bố lookup fixed-dose của medicine qua một application port
+- Intent reference: Intent Packet DoD; `@ears .sdd/features/dose-log/SPEC.md#REQ-004`, `#REQ-005`, `#NFR-002`; Plan Q2 và giải pháp Human trong review Plan.
+- Input và kết quả kỳ vọng: Domain/repository và composition medicine-inventory hiện có. Cung cấp interface cấp usecase cộng một phương thức adapter `src/infra/mongodb/` resolve sự tồn tại của medicine và `Medicine.dose` domain cho `medicineId`, với kết quả not-found ổn định. Dose-log không bao giờ import Mongoose model của inventory hay truy cập persistence trực tiếp; ánh xạ adapter vẫn nằm trong infra.
+- Layer và file boundary: port/usecase lookup inventory trong `src/usecase/`, adapter đọc fixed-dose trong `src/infra/mongodb/`, và export/composition integration vừa đủ cần thiết trong `src/shared/medicine-inventory-composition.ts`; không thay đổi frozen contract hay schema. Verification command chỉ chạy typecheck/lint/unit test cục bộ; không kết nối DB thật hay thay đổi database.
+- Owner và dependencies: Human project owner — Bin; `blockedBy: none`.
+- Estimated effort: 2–3 giờ.
 - Sizing signal: within-guideline.
-- Profile binding and exact verification command: TypeScript/Mongoose/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- Profile binding và exact verification command: TypeScript/Mongoose/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
 - Scope category: shared application boundary + business-data read.
-- Human checkpoint: required; approved feature checkpoint above; no live DB access/mutation.
-- Shared contract and sync-back: Preserve `alarm-occurrence-confirmation-v1` v1.0.0 FROZEN; `/sdd-trace` required for dose-log; `/sdd-sync` N/A unless shared semantics change (stop if needed).
-- High-risk review route: Human review of boundary direction and fixed-dose source.
-- Post-code review: required as part of delivery security review.
-- Execution readiness: sequential-handoff; direct; exclusive owned application-port/infra-adapter/composition paths.
+- Human checkpoint: bắt buộc; feature checkpoint đã approved ở trên; không truy cập/thay đổi DB thật.
+- Shared contract và sync-back: Giữ `alarm-occurrence-confirmation-v1` v1.0.0 FROZEN; `/sdd-trace` bắt buộc cho dose-log; `/sdd-sync` N/A trừ khi ngữ nghĩa dùng chung thay đổi (dừng nếu cần).
+- High-risk review route: Human review hướng phụ thuộc boundary và nguồn fixed-dose.
+- Post-code review: bắt buộc trong delivery security review.
+- Execution readiness: sequential-handoff; direct; đường dẫn application-port/infra-adapter/composition độc quyền.
 
-### [x] T002 — Add immutable dose-log persistence port and model
+### [x] T002 — Thêm persistence port và model dose-log bất biến
 - Intent reference: Intent Packet DoD; `@ears .sdd/features/dose-log/SPEC.md#REQ-002`, `#REQ-005`, `#REQ-007`, `#NFR-001`, `#NFR-005`.
-- Input and expected outcome: Approved dose-log data contract and T001 medicine port. Persist immutable log fields and enforce uniqueness/association by `alarmOccurrenceId`; support lookup, create and read without update/delete operations.
-- Layer and file boundary: `src/usecase/dose-log-repository.ts`, `src/infra/mongodb/dose-log-model.ts`, `src/infra/mongodb/mongoose-dose-log-repository.ts`; no migration, live DB operation, inventory model edits or frozen contract changes.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T001`.
-- Estimated effort: 3–4 hours.
+- Input và kết quả kỳ vọng: Data contract dose-log đã approved và medicine port của T001. Persist các trường log bất biến và thực thi tính duy nhất/liên kết theo `alarmOccurrenceId`; hỗ trợ lookup, create và read mà không có thao tác update/delete.
+- Layer và file boundary: `src/usecase/dose-log-repository.ts`, `src/infra/mongodb/dose-log-model.ts`, `src/infra/mongodb/mongoose-dose-log-repository.ts`; không migration, thao tác DB thật, sửa model inventory hay thay đổi frozen contract.
+- Owner và dependencies: Human project owner — Bin; `blockedBy: T001`.
+- Estimated effort: 3–4 giờ.
 - Sizing signal: within-guideline.
-- Profile binding and exact verification command: Mongoose/MongoDB Atlas/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
-- Scope category: persistence schema/business-data mutation + public API state.
-- Human checkpoint: required; approved feature checkpoint; schema/model-only change, no live DB or migration.
+- Profile binding và exact verification command: Mongoose/MongoDB Atlas/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- Scope category: persistence schema/business-data mutation + trạng thái public API.
+- Human checkpoint: bắt buộc; feature checkpoint đã approved; chỉ thay đổi schema/model, không DB thật hay migration.
 - **Persisted Human Execution Checkpoint for T002:**
   - **Checkpoint Status:** `APPROVED`
   - **Reviewer:** `Bin`
   - **Approved Scope for T002:** Cho phép tạo standalone Mongoose schema/model `DoseLog` cùng các index (`alarmOccurrenceId` unique index và index truy vấn theo `medicineId` / thời gian uống); thực thi cục bộ (local code/types/tests), không thao tác live DB, không migration dữ liệu cũ, và không sửa frozen schema/contract của `medicine-inventory`.
-- Shared contract and sync-back: DoseLog is feature-local; frozen inventory contract unchanged; `/sdd-trace` required, `/sdd-sync` N/A with reason.
-- High-risk review route: Human review uniqueness, immutability and sensitive URL/data handling.
-- Post-code review: required.
-- Execution readiness: sequential-handoff; direct; exclusive dose-log repository/model paths.
+- Shared contract và sync-back: DoseLog là feature-local; contract inventory đã frozen không đổi; `/sdd-trace` bắt buộc, `/sdd-sync` N/A kèm lý do.
+- High-risk review route: Human review tính duy nhất, tính bất biến và cách xử lý URL/dữ liệu nhạy cảm.
+- Post-code review: bắt buộc.
+- Execution readiness: sequential-handoff; direct; đường dẫn repository/model dose-log độc quyền.
 
-### [x] T003 — Add Cloudinary adapter and bounded image upload boundary
+### [x] T003 — Thêm adapter Cloudinary và boundary upload ảnh có giới hạn
 - Intent reference: Intent Packet DoD; `@ears .sdd/features/dose-log/SPEC.md#REQ-002`, `#REQ-003`, `#REQ-006`, `#NFR-003`, `#NFR-005`, `#NFR-006`, `#NFR-007`.
-- Input and expected outcome: Installed/locked `cloudinary`, `multer`, `@types/multer`; implement upload and best-effort destroy port adapter using runtime config, approved folder and standard public image settings; Multer memory storage limits one file/5 MB and validates MIME plus JPEG/PNG/WebP magic bytes before provider upload.
-- Layer and file boundary: `src/usecase/dose-log-media.ts`, `src/infra/cloudinary/cloudinary-dose-log-media.ts`, `src/interface/http/dose-log-upload.ts`; `.env.example` may be updated only to blank placeholders for `API_KEY` and the three Cloudinary names; never reveal/copy existing value. No provider calls with real credentials in tests.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T002`.
-- Estimated effort: 3–4 hours.
+- Input và kết quả kỳ vọng: `cloudinary`, `multer`, `@types/multer` đã cài/khóa; triển khai port adapter upload và destroy best-effort dùng runtime config, folder đã approved và cấu hình ảnh public chuẩn; Multer memory storage giới hạn một file/5 MB và validate MIME cộng magic-byte JPEG/PNG/WebP trước khi gọi provider.
+- Layer và file boundary: `src/usecase/dose-log-media.ts`, `src/infra/cloudinary/cloudinary-dose-log-media.ts`, `src/interface/http/dose-log-upload.ts`; `.env.example` chỉ được cập nhật thành placeholder rỗng cho `API_KEY` và ba tên Cloudinary; không bao giờ tiết lộ/copy giá trị hiện tại. Không gọi provider với credential thật trong test.
+- Owner và dependencies: Human project owner — Bin; `blockedBy: T002`.
+- Estimated effort: 3–4 giờ.
 - Sizing signal: within-guideline.
-- Profile binding and exact verification command: Cloudinary `^2.11.0`, Multer `^2.5.0`, `@types/multer` `^2.3.0`, Express/TypeScript approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- Profile binding và exact verification command: Cloudinary `^2.11.0`, Multer `^2.5.0`, `@types/multer` `^2.3.0`, Express/TypeScript approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
 - Scope category: permission/security + runtime configuration + external side effect.
-- Human checkpoint: required; approved feature checkpoint; do not use live Cloudinary or secrets in tests.
-- Shared contract and sync-back: No shared inventory contract change; `/sdd-trace` required; `/sdd-sync` N/A unless a contract change is requested.
-- High-risk review route: Human security review of MIME/magic bytes, size bound, secret safety, permanent public image URL and cleanup behavior.
-- Post-code review: required.
-- Execution readiness: sequential-handoff; direct; exclusive media/upload/config paths, coordinating only through defined ports.
+- Human checkpoint: bắt buộc; feature checkpoint đã approved; không dùng Cloudinary thật hay secret trong test.
+- Shared contract và sync-back: Không thay đổi contract inventory dùng chung; `/sdd-trace` bắt buộc; `/sdd-sync` N/A trừ khi có yêu cầu thay đổi contract.
+- High-risk review route: Human security review về MIME/magic bytes, giới hạn kích thước, an toàn secret, URL ảnh public vĩnh viễn và hành vi cleanup.
+- Post-code review: bắt buộc.
+- Execution readiness: sequential-handoff; direct; đường dẫn media/upload/config độc quyền, phối hợp chỉ qua các port đã định nghĩa.
 
-### [x] T004 — Orchestrate dose-log creation and inventory idempotency
+### [x] T004 — Orchestrate việc tạo dose-log và idempotency tồn kho
 - Intent reference: Intent Packet DoD; `@ears .sdd/features/dose-log/SPEC.md#REQ-002`, `#REQ-004`, `#REQ-005`, `#REQ-006`, `#NFR-001`, `#NFR-002`, `#NFR-007`.
-- Input and expected outcome: T001 `MedicineDoseReader`, T002 repository and T003 media port. (1) Pre-check `findByAlarmOccurrenceId`: return the same-medicine log unchanged or 409 for another medicine, before upload or deduction. (2) Verify medicine existence via the reader; return 404 before upload if missing. (3) Upload the image. (4) Call internal inventory deduction; return `{ status: 'applied', pillsDeducted: number } | { status: 'duplicate' }`. `pillsDeducted` is the fixed `Medicine.dose` used by the successful deduction transaction, not the pre-upload read, the stock delta after clamping, or a client value. (5) On `applied`, persist that value as the log amount (`pillsTaken` in the existing persistence shape). On `duplicate`, re-read the log once and clean up the new image best-effort; return the same-medicine log, 409 for a different medicine, or 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG` if absent. On deduction/persistence failure after upload, clean up the new image best-effort and return safe ENG-02. On a unique `alarmOccurrenceId` write race, clean up first, read the winner, return it if it matches or 409 if it belongs to another medicine; if no winner can be read, return a safe error. No distributed atomicity or stock rollback.
-- Layer and file boundary: `src/usecase/create-dose-log.ts`, `src/usecase/dose-log-inventory-deduction.ts`, `src/infra/dose-log-inventory-adapter.ts`, `src/shared/dose-log-composition.ts`; inventory files `src/usecase/deduct-medicine-dose.ts`, `src/usecase/confirm-medicine-taken.ts`, `src/shared/medicine-inventory-composition.ts` only for the internal deduction capability, delegation and wiring. Preserve the existing confirmation input/output and occurrence semantics; reuse the existing consumption transaction. No inventory schema, repository, transport, or frozen-contract edits; no infra imports from usecase. Stop if the approved behavior requires another file or change.
+- Input và kết quả kỳ vọng: `MedicineDoseReader` của T001, repository của T002 và media port của T003. (1) Pre-check `findByAlarmOccurrenceId`: trả log cùng medicine không đổi hoặc 409 cho medicine khác, trước upload hay trừ tồn. (2) Kiểm tra medicine tồn tại qua reader; trả 404 trước upload nếu thiếu. (3) Upload ảnh. (4) Gọi trừ tồn kho inventory nội bộ; trả `{ status: 'applied', pillsDeducted: number } | { status: 'duplicate' }`. `pillsDeducted` là fixed `Medicine.dose` mà transaction trừ tồn thành công dùng, không phải lượt đọc trước upload, không phải biến động tồn kho sau khi kẹp về 0, hay giá trị client. (5) Khi `applied`, persist giá trị đó làm lượng của log (`pillsTaken` trong hình dạng persistence hiện có). Khi `duplicate`, đọc lại log một lần và cleanup ảnh mới best-effort; trả log cùng medicine, 409 cho medicine khác, hoặc 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG` nếu vắng. Khi trừ tồn/persist thất bại sau upload, cleanup ảnh mới best-effort và trả ENG-02 an toàn. Khi có race ghi trên `alarmOccurrenceId` unique, cleanup trước, đọc bản thắng, trả nó nếu khớp hoặc 409 nếu thuộc medicine khác; nếu không đọc được bản thắng, trả lỗi an toàn. Không atomicity phân tán hay rollback tồn kho.
+- Layer và file boundary: `src/usecase/create-dose-log.ts`, `src/usecase/dose-log-inventory-deduction.ts`, `src/infra/dose-log-inventory-adapter.ts`, `src/shared/dose-log-composition.ts`; các file inventory `src/usecase/deduct-medicine-dose.ts`, `src/usecase/confirm-medicine-taken.ts`, `src/shared/medicine-inventory-composition.ts` chỉ cho khả năng trừ tồn nội bộ, ủy quyền và wiring. Giữ nguyên input/output xác nhận hiện có và ngữ nghĩa occurrence; tái dùng transaction consumption hiện có. Không sửa schema inventory, repository, transport hay frozen-contract; không import infra vào usecase. Dừng nếu hành vi approved cần thêm file hay thay đổi khác.
 - **T004 Design, Scope & Human Execution Checkpoint: APPROVED**
   - **Reviewer:** Bin, Human project and contract owner.
   - **Reviewed at:** 2026-11-30T18:56:27+07:00
-  - **Decision:** Supersedes the previous immutable-dose assumption and scope. Validate existence before uploading, then persist the fixed dose reported by successful internal deduction. Approves only the file boundary, idempotency and cleanup behavior above. `/sdd-sync: N/A`; preserve `alarm-occurrence-confirmation-v1` v1.0.0 and the existing confirmation API.
-  - **Boundary:** No live DB or Cloudinary, migration, schema/contract mutation, or deployment. This is not a grant or post-code acceptance; renewed artifact review, execution preflight and fresh grant consumption remain required.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T001, T002, T003`.
-- Estimated effort: 3–4 hours.
+  - **Decision:** Thay thế giả định và scope immutable-dose trước đó. Validate tồn tại trước upload, rồi persist fixed dose mà khoản trừ tồn nội bộ thành công báo về. Chỉ approve boundary file, idempotency và hành vi cleanup ở trên. `/sdd-sync: N/A`; giữ `alarm-occurrence-confirmation-v1` v1.0.0 và confirmation API hiện có.
+  - **Boundary:** Không DB hay Cloudinary thật, migration, thay đổi schema/contract, hay deploy. Đây không phải grant hay chấp nhận post-code; review artifact mới, execution preflight và tiêu thụ grant mới vẫn bắt buộc.
+- Owner và dependencies: Human project owner — Bin; `blockedBy: T001, T002, T003`.
+- Estimated effort: 3–4 giờ.
 - Sizing signal: within-guideline.
-- Profile binding and exact verification command: Approved TypeScript/Mongoose/Cloudinary/Multer/Vitest; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
-- Scope category: business-data mutation + shared/public API behavior + external side effect.
-- Human checkpoint: required; approved feature checkpoint; no live external service or production DB.
-- Shared contract and sync-back: Consume frozen occurrence contract without mutation; `/sdd-trace` required; `/sdd-sync` N/A unless integration reveals contract drift.
-- High-risk review route: Human review of retries, ordering, duplicate conflict and partial-failure handling.
-- Post-code review: required.
-- Execution readiness: sequential-handoff; direct; exclusive create-usecase/composition boundary.
+- Profile binding và exact verification command: TypeScript/Mongoose/Cloudinary/Multer/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- Scope category: business-data mutation + hành vi shared/public API + external side effect.
+- Human checkpoint: bắt buộc; feature checkpoint đã approved; không service bên ngoài thật hay DB production.
+- Shared contract và sync-back: Tiêu thụ contract occurrence đã frozen mà không thay đổi; `/sdd-trace` bắt buộc; `/sdd-sync` N/A trừ khi integration phát hiện contract drift.
+- High-risk review route: Human review retry, thứ tự, conflict duplicate và xử lý partial-failure.
+- Post-code review: bắt buộc.
+- Execution readiness: sequential-handoff; direct; boundary create-usecase/composition độc quyền.
 
-### [x] T005 — Implement protected dose-log HTTP endpoints
+### [x] T005 — Triển khai HTTP endpoint dose-log được bảo vệ
 - Intent reference: Intent Packet DoD; `@ears .sdd/features/dose-log/SPEC.md#REQ-001`, `#REQ-002`, `#REQ-003`, `#REQ-004`, `#REQ-005`, `#REQ-006`, `#REQ-009`, `#NFR-003`, `#NFR-006`.
-- Input and expected outcome: T003 upload middleware and T004 usecase; expose POST `/api/dose-logs`, preserve existing API-key guard ordering, validate request DTO, return 200/404/409 and ENG-02-safe errors without credentials/provider details.
-- Layer and file boundary: `src/interface/http/dose-log-routes.ts`, `src/interface/http/dose-log-controller.ts`, `src/interface/http/dose-log-schemas.ts`, plus `src/shared/app.ts` and composition mount only as needed; no direct DB access from interface.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T003, T004`.
-- Estimated effort: 3–4 hours.
+- Input và kết quả kỳ vọng: Upload middleware của T003 và usecase của T004; công bố POST `/api/dose-logs`, giữ thứ tự API-key guard hiện có, validate DTO request, trả 200/404/409 và lỗi an toàn ENG-02 không có credentials/provider details.
+- Layer và file boundary: `src/interface/http/dose-log-routes.ts`, `src/interface/http/dose-log-controller.ts`, `src/interface/http/dose-log-schemas.ts`, cộng `src/shared/app.ts` và mount composition khi cần; interface không truy cập DB trực tiếp.
+- Owner và dependencies: Human project owner — Bin; `blockedBy: T003, T004`.
+- Estimated effort: 3–4 giờ.
 - Sizing signal: within-guideline.
-- Profile binding and exact verification command: Express/Zod/Multer/TypeScript approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- Profile binding và exact verification command: Express/Zod/Multer/TypeScript approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
 - Scope category: permission/security + runtime configuration + shared/public API contract.
-- Human checkpoint: required; approved feature checkpoint and T005-specific checkpoint below; no auth bypass or live secret.
+- Human checkpoint: bắt buộc; feature checkpoint đã approved và checkpoint riêng T005 bên dưới; không auth bypass hay secret thật.
 - **Persisted Human Execution Checkpoint for T005:**
   - **Checkpoint Status:** `APPROVED`
   - **Reviewer:** `Bin`
   - **Approved Scope for T005:** Theo `PLAN.md:105`, cho phép tích hợp route `dose-log` vào router được bảo vệ dưới `/api`, chỉ trong boundary của T005. Middleware xác thực API-key phải chạy trước middleware upload Multer và mọi handler `dose-log`; request không qua xác thực phải bị từ chối trước khi Multer nhận file hoặc bất kỳ use case nào được gọi.
-- Shared contract and sync-back: Consume API-key auth and frozen inventory contract; no mutation; `/sdd-trace` required, `/sdd-sync` N/A unless drift.
-- High-risk review route: Human verifies guard order, multipart rejection and safe ENG-02 shape.
-- Post-code review: required.
-- Execution readiness: sequential-handoff; direct; exclusive HTTP/composition paths after T004.
+- Shared contract và sync-back: Tiêu thụ API-key auth và contract inventory đã frozen; không thay đổi; `/sdd-trace` bắt buộc, `/sdd-sync` N/A trừ khi drift.
+- High-risk review route: Human kiểm tra thứ tự guard, từ chối multipart và hình dạng ENG-02 an toàn.
+- Post-code review: bắt buộc.
+- Execution readiness: sequential-handoff; direct; đường dẫn HTTP/composition độc quyền sau T004.
 
-### [x] T006 — Add history and daily summary queries
+### [x] T006 — Thêm truy vấn lịch sử và bản tổng hợp ngày
 - Intent reference: Intent Packet DoD; `@ears .sdd/features/dose-log/SPEC.md#REQ-007`, `#REQ-008`, `#REQ-009`, `#NFR-004`, `#NFR-006`.
-- Input and expected outcome: T002 repository and T005 HTTP composition; return immutable history and per-medicine `takenCount`/`totalPillsTaken` grouped by `Asia/Ho_Chi_Minh` date; strict optional `date=YYYY-MM-DD`, invalid date gets safe error.
-- Layer and file boundary: `src/usecase/list-dose-logs.ts`, `src/usecase/get-daily-dose-summary.ts`, query methods in `src/usecase/dose-log-repository.ts`/`src/infra/mongodb/mongoose-dose-log-repository.ts`, corresponding read routes/controller/schema; no schedule denominator or mutation endpoint.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T002, T005`.
-- Estimated effort: 2–3 hours.
+- Input và kết quả kỳ vọng: Repository của T002 và composition HTTP của T005; trả lịch sử bất biến và `takenCount`/`totalPillsTaken` theo medicine nhóm theo ngày `Asia/Ho_Chi_Minh`; `date=YYYY-MM-DD` tùy chọn nghiêm ngặt, ngày không hợp lệ nhận lỗi an toàn.
+- Layer và file boundary: `src/usecase/list-dose-logs.ts`, `src/usecase/get-daily-dose-summary.ts`, các phương thức truy vấn trong `src/usecase/dose-log-repository.ts`/`src/infra/mongodb/mongoose-dose-log-repository.ts`, route/controller/schema đọc tương ứng; không mẫu số theo lịch hay endpoint thay đổi.
+- Owner và dependencies: Human project owner — Bin; `blockedBy: T002, T005`.
+- Estimated effort: 2–3 giờ.
 - Sizing signal: within-guideline.
-- Profile binding and exact verification command: Mongoose/Express/Zod/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
-- Scope category: none (read-only) + shared/public response contract.
-- Human checkpoint: required for public response contract under approved feature checkpoint; no DB mutation.
-- Shared contract and sync-back: Feature-local summary; `/sdd-trace` required; `/sdd-sync` N/A.
-- High-risk review route: Human review of timezone boundary and no adherence overclaim.
-- Post-code review: required.
-- Execution readiness: sequential-handoff; direct; exclusive query/read paths.
+- Profile binding và exact verification command: Mongoose/Express/Zod/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- Scope category: không có (chỉ đọc) + shared/public response contract.
+- Human checkpoint: bắt buộc cho public response contract dưới feature checkpoint đã approved; không thay đổi DB.
+- Shared contract và sync-back: Bản tổng hợp feature-local; `/sdd-trace` bắt buộc; `/sdd-sync` N/A.
+- High-risk review route: Human review ranh giới timezone và không tuyên bố quá mức mức tuân thủ.
+- Post-code review: bắt buộc.
+- Execution readiness: sequential-handoff; direct; đường dẫn truy vấn/đọc độc quyền.
 
-### [x] T007 — Add dose-log behavior and failure tests
-- Intent reference: All `REQ-001`–`REQ-009`, `NFR-001`–`NFR-007`, acceptance criteria 1–13.
-- Input and expected outcome: T001–T006 behavior; tests cover fixed dose, 404, same/different medicine occurrence, changed duplicate payload, no upload on duplicate, MIME + magic-byte and size validation, Cloudinary settings/cleanup, inventory retry without second deduction, persistence failure, summary timezone/date, auth ordering and ENG-02 safety.
-- Layer and file boundary: `tests/` test files/fixtures only; synthetic image buffers, test-local in-memory ports/provider doubles; no source edits, external requests, live secrets or DB access.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T001, T002, T003, T004, T005, T006`.
-- Estimated effort: 3–4 hours.
+### [x] T007 — Thêm test hành vi và thất bại của dose-log
+- Intent reference: Toàn bộ `REQ-001`–`REQ-009`, `NFR-001`–`NFR-007`, acceptance criteria 1–13.
+- Input và kết quả kỳ vọng: Hành vi T001–T006; test phủ fixed dose, 404, occurrence cùng/khác medicine, payload duplicate thay đổi, không upload khi duplicate, validation MIME + magic-byte và kích thước, cấu hình/cleanup Cloudinary, retry inventory không trừ lần hai, persist thất bại, timezone/ngày bản tổng hợp, thứ tự auth và an toàn ENG-02. Phủ luồng uống thủ công SPEC v0.2.0 (thêm ngày 2026-12-02): `alarmOccurrenceId` bị bỏ trống và rỗng được chấp nhận end-to-end tại HTTP boundary, occurrence được persist là `manual-<uuid>` sinh ra, trừ tồn kho vẫn chạy, và ba lần uống thủ công liên tiếp không bao giờ dùng chung idempotency key.
+- Layer và file boundary: chỉ file test/fixture trong `tests/`; buffer ảnh tổng hợp, port double cục bộ của test; không sửa source, request bên ngoài, secret thật hay truy cập DB.
+- Owner và dependencies: Human project owner — Bin; `blockedBy: T001, T002, T003, T004, T005, T006`.
+- Estimated effort: 3–4 giờ.
 - Sizing signal: within-guideline.
-- Profile binding and exact verification command: Vitest approved; `npx vitest run --passWithNoTests`; typecheck/lint exact commands also run after tests.
-- Scope category: none; no production state mutation.
-- Human checkpoint: test-only under approved feature checkpoint; synthetic data only.
-- Shared contract and sync-back: Verify frozen occurrence behavior; `/sdd-trace` required; `/sdd-sync` only if tests reveal contract drift.
-- High-risk review route: Human reviews duplicate/concurrency and secret/image safety coverage.
-- Post-code review: required as tests validate public/security behavior.
-- Execution readiness: sequential-handoff; direct; exclusive `tests/` boundary.
+- Profile binding và exact verification command: Vitest approved; `npx vitest run --passWithNoTests`; các exact command typecheck/lint cũng chạy sau test.
+- Scope category: không có; không thay đổi state production.
+- Human checkpoint: chỉ test dưới feature checkpoint đã approved; chỉ dữ liệu tổng hợp.
+- Shared contract và sync-back: Xác minh hành vi occurrence đã frozen; `/sdd-trace` bắt buộc; `/sdd-sync` chỉ khi test phát hiện contract drift.
+- High-risk review route: Human review phạm vi phủ duplicate/concurrency và an toàn secret/ảnh.
+- Post-code review: bắt buộc vì test xác minh hành vi public/security.
+- Execution readiness: sequential-handoff; direct; boundary `tests/` độc quyền.
 
-### [x] T008 — Validate, trace, sync decision and security review
-- Intent reference: All locked requirements, Plan consistency map, delivery DoD.
-- Input and expected outcome: T001–T007 implementation/tests; run exact approved commands, verify test discovery, complete trace and sync decision, persist post-code security review, and record residual consistency/privacy risks.
-- Layer and file boundary: `.sdd/reviews/`, `.sdd/features/dose-log/TASKS.md` handoff evidence only; no source changes unless a separately approved task is created.
-- Owner and dependencies: Human project owner — Bin; `blockedBy: T007`.
-- Estimated effort: 2–3 hours.
+### [x] T008 — Validate, trace, quyết định sync và security review
+- Intent reference: Toàn bộ yêu cầu đã lock, consistency map của Plan, delivery DoD.
+- Input và kết quả kỳ vọng: Implementation/test T001–T007; chạy exact approved command, xác nhận phát hiện test, hoàn tất trace và quyết định sync, persist post-code security review, và ghi rủi ro nhất quán/riêng tư còn lại.
+- Layer và file boundary: chỉ `.sdd/reviews/`, bằng chứng handoff `.sdd/features/dose-log/TASKS.md`; không sửa source trừ khi tạo một task được approved riêng.
+- Owner và dependencies: Human project owner — Bin; `blockedBy: T007`.
+- Estimated effort: 2–3 giờ.
 - Sizing signal: within-guideline.
-- Profile binding and exact verification command: `npx tsc --noEmit`; `npx eslint .`; `npx vitest run --passWithNoTests`; Build N/A.
-- Scope category: none for validation/review artifacts; delivery evidence covers security/runtime/API/business-data mutation/external side effects.
-- Human checkpoint: required high-risk post-code Human review before completion; checkpoint evidence persisted in Action Record.
-- Shared contract and sync-back: `/sdd-trace` required; `/sdd-sync` N/A if frozen inventory contract remains unchanged; otherwise stop for owner review.
-- High-risk review route: Human project owner reviews exact commands/results, changed boundary, trace coverage, secret/image handling, partial-failure limitations and residual risk.
-- Post-code review: required; persisted `.sdd/reviews/post-code-dose-log-<delivery-or-timestamp>.md`.
-- Execution readiness: sequential-handoff; direct; exclusive review/evidence paths.
+- Profile binding và exact verification command: `npx tsc --noEmit`; `npx eslint .`; `npx vitest run --passWithNoTests`; Build N/A.
+- Scope category: không có với artifact validation/review; bằng chứng delivery phủ security/runtime/API/business-data mutation/external side effect.
+- Human checkpoint: bắt buộc Human review post-code rủi ro cao trước khi hoàn tất; bằng chứng checkpoint được persist trong Action Record.
+- Shared contract và sync-back: `/sdd-trace` bắt buộc; `/sdd-sync` N/A nếu contract inventory đã frozen giữ nguyên; nếu không dừng để owner review.
+- High-risk review route: Human project owner review exact command/kết quả, boundary thay đổi, phạm vi trace, xử lý secret/ảnh, giới hạn partial-failure và rủi ro còn lại.
+- Post-code review: bắt buộc; persist `.sdd/reviews/post-code-dose-log-<delivery-or-timestamp>.md`.
+- Execution readiness: sequential-handoff; direct; đường dẫn review/evidence độc quyền.
 
-## Risks and delivery constraints
+## Rủi ro và ràng buộc bàn giao
 
-- Never print, log, commit or persist real API keys, Cloudinary credentials, or image contents in diagnostics/tests.
-- No live DB mutation, migration, production Cloudinary upload or deployment is authorized by these tasks.
-- `.env.example` currently contains a non-empty API_KEY sample; the first approved configuration task must replace it with a blank placeholder and add blank Cloudinary variables without revealing the current value.
-- If port integration cannot return fixed dose and inventory idempotency outcome without violating the frozen contract, stop and request Human/contract-owner review.
-- If inventory deduction commits but dose-log persistence fails, Cloudinary deletion cannot restore stock; tests and delivery review must report this honestly.
-- No package beyond the already installed/approved `cloudinary`, `multer`, and `@types/multer`; no guessed validation dependency or command.
+- Không bao giờ in, log, commit hay persist API key thật, Cloudinary credentials, hay nội dung ảnh trong diagnostics/test.
+- Các task này không cho phép thay đổi DB thật, migration, upload Cloudinary production hay deploy.
+- `.env.example` hiện chứa mẫu API_KEY không rỗng; task configuration được approved đầu tiên phải thay bằng placeholder rỗng và thêm biến Cloudinary rỗng mà không tiết lộ giá trị hiện tại.
+- Nếu integration port không thể trả fixed dose và kết quả idempotency inventory mà không vi phạm contract đã frozen, dừng và yêu cầu Human/contract-owner review.
+- Nếu khoản trừ tồn kho commit nhưng persist dose-log thất bại, xóa Cloudinary không thể khôi phục tồn kho; test và delivery review phải báo cáo điều này trung thực.
+- Không package nào ngoài `cloudinary`, `multer`, và `@types/multer` đã cài/approved; không dependency hay command validation nào được đoán.
 
-## Definition of Done
+## Định nghĩa hoàn thành
 
-- [ ] Every task is atomic, bounded, ordered, owned and verifiable; all dependencies are explicit.
-- [ ] Every task includes layer/path, exact command, checkpoint, sync decision, high-risk/post-code route and execution readiness.
-- [ ] All locked REQ/NFR/acceptance criteria have task/test coverage.
-- [ ] The first task verifies already installed dependency evidence and runs approved commands; it does not reinstall packages unless manifest/lock drift is found.
-- [ ] No frozen shared contract mutation, live DB operation, external production call, or secret exposure is planned.
-- [x] Human Final Review for this TASKS artifact is `APPROVED`.
+- [ ] Mọi task atomic, có giới hạn, có thứ tự, có owner và kiểm chứng được; mọi dependency tường minh.
+- [ ] Mọi task gồm layer/path, exact command, checkpoint, quyết định sync, lộ trình high-risk/post-code và execution readiness.
+- [ ] Toàn bộ REQ/NFR/acceptance criteria đã lock có task/test phủ.
+- [ ] Task đầu tiên xác minh bằng chứng dependency đã cài và chạy command đã approved; không cài lại package trừ khi phát hiện manifest/lock drift.
+- [ ] Không có kế hoạch thay đổi frozen shared contract, thao tác DB thật, gọi production bên ngoài, hay lộ secret.
+- [x] Human Final Review cho artifact TASKS này là `APPROVED`.
 
-## Change Impact Record — revised T004 scope
+## Bản ghi tác động thay đổi — revised T004 scope
 
-- **Change:** Replace the pre-upload snapshot with the dose returned by successful internal inventory deduction. Expand the T004 boundary only for this capability, delegation and wiring.
-- **Impact:** Documentation only; no change to locked SPEC, public confirmation API or frozen contract. T001–T003 stay complete. The earlier preflight and reports do not provide T004 implementation or acceptance evidence.
-- **Follow-up:** Keep the same exact commands and refresh trace and post-code review after implementation. T007 covers editing the dose during upload, unchanged confirmation behavior, duplicate/no-log, unique-index race and cleanup. `/sdd-sync: N/A` while the frozen inventory contract remains unchanged.
+- **Change:** Thay snapshot trước upload bằng liều mà khoản trừ tồn inventory nội bộ thành công trả về. Mở rộng boundary T004 chỉ cho khả năng, ủy quyền và wiring này.
+- **Impact:** Chỉ tài liệu; không thay đổi SPEC đã lock, public confirmation API hay contract đã frozen. T001–T003 vẫn hoàn tất. Preflight và report trước đó không cung cấp bằng chứng implementation hay chấp nhận T004.
+- **Follow-up:** Giữ cùng các exact command và làm mới trace cùng post-code review sau implementation. T007 bao phủ sửa liều trong lúc upload, hành vi confirmation không đổi, duplicate/không-log, race unique-index và cleanup. `/sdd-sync: N/A` khi contract đã frozen không đổi.
 
-## AI Agent Recommendation
+## Khuyến nghị của AI Agent
 
 - **Status:** APPROVED
-- **Recommendation:** The revised PLAN/TASKS scope, including the T005-specific protected-route checkpoint, is approved by Bin. Continue with the persisted follow-up `/add-execute --feature=dose-log --all`; the signed `Human Final Review` block below remains unchanged.
+- **Recommendation:** Scope PLAN/TASKS đã sửa, gồm checkpoint route được bảo vệ riêng cho T005, được Bin approved. Tiếp tục với follow-up đã persist `/add-execute --feature=dose-log --all`; block `Human Final Review` đã ký bên dưới giữ nguyên.
 
-## Previous Change Impact Record — superseded
+## Bản ghi tác động thay đổi trước đây — đã thay thế
 
-- **Changed intent, requirement, architecture, or task assumption:** Restored the missing T003 record with its approved Cloudinary/Multer boundary and made T004 explicitly depend on T001, T002 and T003, matching the declared sequential graph.
-- **Feature Lock boundary affected:** No change; locked dose-log scope and frozen inventory contract remain unchanged.
-- **Material state-change classification:** none; this is governed task decomposition evidence only.
-- **Downstream artifacts invalidated:** This historical record captured invalidation of the prior TASKS review by the then-current task-record/dependency correction; no execution record or grant exists and no task source code had started at that time. Bin's later approval is recorded in the current Human Final Review block.
-- **Required trace, test, and sync actions:** No new command; retain exact approved commands per task. `/sdd-trace` remains required during execution; `/sdd-sync` remains N/A unless the frozen contract changes.
-- **Review follow-up:** Historical follow-up; Bin's approval is now recorded in the current Human Final Review block before `/add-execute --feature=dose-log --all`.
-- **Scope:** `.sdd/features/dose-log/TASKS.md` v0.1.0 — corrected task inventory and dependency evidence.
-- **Recommendation:** The restored T003 heading and corrected T004 dependencies remain aligned with the approved sequence. Preserve the signed execution checkpoint and prior decision text; the updated TASKS approval is recorded in the current Human Final Review block.
-- **Evidence:** The task graph lists T001→T002→T003→T004; T003 Cloudinary/Multer content had been present but its heading was absent; T004 requires all three preceding tasks. No execution grants have been created and no task source code has been changed.
-- **Risks and assumptions:** The correction only restores existing approved T003 task content and declares dependencies; no scope expansion is intended. Failed persistence after a committed deduction cannot be rolled back by deleting the Cloudinary image; idempotency only prevents a second deduction.
-- **Alternatives considered:** No new shared schedule contract, no direct Mongoose model import into dose-log usecases, no direct DB access from controllers, no distributed transaction claim.
-- **Required human decision:** Historical follow-up completed; Bin's approval is recorded in the current Human Final Review block before execution.
+- **Changed intent, requirement, architecture, or task assumption:** Khôi phục record T003 bị thiếu cùng boundary Cloudinary/Multer đã approved của nó, và khai báo T004 phụ thuộc tường minh vào T001, T002 và T003, khớp đồ thị tuần tự đã công bố.
+- **Feature Lock boundary affected:** Không thay đổi; scope dose-log đã lock và contract inventory đã frozen giữ nguyên.
+- **Material state-change classification:** không có; đây chỉ là bằng chứng phân rã task được governed.
+- **Downstream artifacts invalidated:** Bản ghi lịch sử này ghi nhận việc review TASKS trước đó bị vô hiệu bởi lần sửa task-record/dependency khi đó; không có execution record hay grant nào tồn tại và chưa task source code nào bắt đầu tại thời điểm đó. Approval của Bin về sau được ghi trong block Human Final Review hiện tại.
+- **Required trace, test, and sync actions:** Không command mới; giữ exact approved command theo từng task. `/sdd-trace` vẫn bắt buộc trong execution; `/sdd-sync` vẫn N/A trừ khi frozen contract thay đổi.
+- **Review follow-up:** Follow-up lịch sử; approval của Bin nay được ghi trong block Human Final Review hiện tại trước `/add-execute --feature=dose-log --all`.
+- **Scope:** `.sdd/features/dose-log/TASKS.md` v0.1.0 — danh sách task đã sửa và bằng chứng dependency.
+- **Recommendation:** Heading T003 được khôi phục và dependency T004 đã sửa vẫn khớp trình tự đã approved. Giữ nguyên checkpoint execution đã ký và nội dung quyết định trước đó; approval TASKS cập nhật được ghi trong block Human Final Review hiện tại.
+- **Evidence:** Đồ thị task liệt kê T001→T002→T003→T004; nội dung Cloudinary/Multer của T003 đã có nhưng heading bị thiếu; T004 yêu cầu cả ba task trước đó. Không grant execution nào được tạo và chưa task source code nào bị thay đổi.
+- **Risks and assumptions:** Lần sửa này chỉ khôi phục nội dung task T003 đã approved sẵn có và khai báo dependency; không mở rộng scope. Persist thất bại sau một khoản trừ đã commit không thể hoàn tác bằng cách xóa ảnh Cloudinary; idempotency chỉ ngăn khoản trừ thứ hai.
+- **Alternatives considered:** Không thêm shared schedule contract mới, không import trực tiếp Mongoose model vào usecase dose-log, không truy cập DB trực tiếp từ controller, không tuyên bố transaction phân tán.
+- **Required human decision:** Follow-up lịch sử đã hoàn tất; approval của Bin được ghi trong block Human Final Review hiện tại trước execution.
 
-## Previous AI Agent Recommendation — superseded
+## Khuyến nghị của AI Agent trước đây — đã thay thế
 
-- **Status:** Superseded by the current approved recommendation above.
-- **Scope:** `.sdd/features/dose-log/TASKS.md` v0.1.0 — restored T003 task heading and corrected T004 dependency evidence.
-- **Recommendation:** The revised task decomposition restored T003 immediately after T002 with its owner and file boundary, and T004 declares `blockedBy: T001, T002, T003` consistently with the dependency graph. This historical recommendation is superseded by the current approved recommendation above.
-- **Evidence:** T001→T002→T003→T004 graph; T003 Cloudinary/Multer task record; T004 dependency line; no execution grants or source/test changes.
-- **Risks and assumptions:** No scope expansion is intended. This historical update only restored existing task-record evidence and dependency correctness; the prior execution checkpoint remains preserved. Bin's later approval is recorded in the current Human Final Review block below.
-- **Alternatives considered:** No task renumbering, behavior change, shared contract change, package change, or implementation change was made.
-- **Required human decision:** Historical follow-up superseded; Bin's approval is recorded in the current Human Final Review block before execution.
+- **Status:** Được thay thế bởi recommendation đã approved hiện tại ở trên.
+- **Scope:** `.sdd/features/dose-log/TASKS.md` v0.1.0 — khôi phục heading task T003 và sửa bằng chứng dependency T004.
+- **Recommendation:** Phân rã task đã sửa khôi phục T003 ngay sau T002 với owner và file boundary của nó, và T004 khai báo `blockedBy: T001, T002, T003` nhất quán với dependency graph. Recommendation lịch sử này được thay thế bởi recommendation đã approved hiện tại ở trên.
+- **Evidence:** Graph T001→T002→T003→T004; task record Cloudinary/Multer của T003; dòng dependency T004; không thay đổi grant hay source/test.
+- **Risks and assumptions:** Không mở rộng scope. Lần cập nhật lịch sử này chỉ khôi phục bằng chứng task-record và tính đúng của dependency có sẵn; checkpoint execution trước đó vẫn được giữ. Approval của Bin về sau được ghi trong block Human Final Review hiện tại bên dưới.
+- **Alternatives considered:** Không đánh lại số task, không đổi hành vi, không đổi shared contract, không đổi package, hay thay đổi implementation.
+- **Required human decision:** Follow-up lịch sử đã được thay thế; approval của Bin được ghi trong block Human Final Review hiện tại trước execution.
 
-## Human Final Review
+## Đánh giá cuối cùng của con người
 
 - **Status:** APPROVED
 - **Decision:** Phê duyệt TASKS.md đã khôi phục đầy đủ record T003 (owner, file boundary) và khai báo đủ T001, T002, T003 trong blockedBy của T004
 - **Reviewer:** Bin
 - **Reviewed at:** 2026-11-29T22:24:03+07:00
 
-## Current Handoff State
+## Bản ghi tác động thay đổi — optional `alarmOccurrenceId` (SPEC v0.2.0 DRAFT)
 
-## Delivery Evidence — T005–T008 — 2026-12-01
+- **Change:** SPEC v0.2.0 (DRAFT, chờ Human review) chuyển `alarmOccurrenceId` thành tùy chọn trên `POST /api/dose-logs`; khi bỏ trống hoặc rỗng, backend sinh `manual-<uuid>`. Code đã triển khai trong `src/interface/http/dose-log-schemas.ts` (`nonEmpty.optional()`) và `src/usecase/create-dose-log.ts` (`input.alarmOccurrenceId?.trim() || \`manual-${randomUUID()}\``).
+- **Task impact:** Boundary T004 (orchestration) và T005 (DTO) không đổi — không file, package hay thay đổi contract mới. Phủ T007 thêm ngày 2026-12-02: test usecase cho occurrence bị bỏ trống/rỗng và test schema trong `tests/usecase/dose-log.test.ts` / `tests/interface/http/dose-log-schemas.test.ts`, cộng test integration HTTP-boundary trong `tests/interface/http/dose-log-routes.test.ts` cho chấp nhận, `manual-<uuid>` sinh ra, trừ tồn kho, và key khác nhau giữa các lần uống thủ công liên tiếp.
+- **Downstream invalidated:** Lock SPEC v0.1.0, các tuyên bố REQ-002/REQ-005 trong `.sdd/reviews/trace-dose-log-delivery.md`, và mọi cách diễn đạt PLAN coi occurrence là bắt buộc nay đã lỗi thời với trường này.
+- **Sync/validation:** `/sdd-sync: N/A` (frozen `alarm-occurrence-confirmation-v1` không đổi). Sau khi Human approve SPEC v0.2.0, chạy `/sdd-trace` và thêm test luồng thủ công; exact command vẫn là `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- **Review follow-up:** Không resume execution cho tới khi `/sdd-review --feature=dose-log --artifact=spec` ghi một quyết định.
 
-- **Actor:** Agent, acting under explicit Human authorization from Bin to complete T005–T008 audit artifacts; this record is delivery evidence and does not retroactively create `/add-execute` grants.
-- **Approved scope and file boundary:** T005 HTTP/composition paths; T006 query/usecase/repository paths; T007 `tests/`; T008 `.sdd/reviews/` and task evidence. No frozen contract, live database, live Cloudinary, deployment or secret changes.
-- **Human authorization:** User authorization in the delivery request dated 2026-12-01; Human Final Review for the two delivery reports remains pending until `/sdd-review` is performed.
-- **Frozen contract:** `alarm-occurrence-confirmation-v1` v1.0.0, `FROZEN`, unchanged; `/sdd-sync: N/A`.
-- **Implementation result:** T005 protected routes/composition and ENG-02 mapping; T006 history and Asia/Ho_Chi_Minh daily summary; T007 behavior/security tests and malformed-image regressions; T008 verification, trace and post-code delivery reports.
-- **Exact verification:** `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run --passWithNoTests` PASS — 8 test files, 53 tests.
-- **Persisted reports:** `.sdd/reviews/trace-dose-log-delivery.md` and `.sdd/reviews/post-code-dose-log-delivery.md`; both contain `AI Agent Recommendation: PENDING HUMAN REVIEW` and `Human Final Review: PENDING`.
-- **Coverage boundary:** Local unit/use-case and HTTP tests pass. No live MongoDB Atlas or Cloudinary call was made; the trace report marks affected items `PARTIAL` where integration evidence is absent.
-- **Execution-grant evidence:** No T005–T008 `/add-execute` task-specific grant or Execution Record was observed; the prior T004 record explicitly excluded T005–T008. No grant is fabricated here.
-- **Residual risks:** Best-effort Cloudinary cleanup cannot undo a committed inventory deduction; existing Decimal128/number and startup-entrypoint concerns remain outside this feature boundary; live Atlas/Cloudinary behavior is unverified.
-- **Validation route:** `/sdd-trace` persisted at `.sdd/reviews/trace-dose-log-delivery.md`; `/sdd-sync: N/A`; exact commands PASS; post-code report persisted. Human disposition is still required before governance can treat the reports as approved.
-- **Task markers:** T005, T006, T007 and T008 are marked `[x]` per the explicit Human instruction to record completed implementation/verification. This marker records delivery status; it does not convert pending Human Final Review or missing execution grants into approved evidence.
+## Trạng thái bàn giao hiện tại
+
+## Bằng chứng giao hàng — T005–T008 — 2026-12-01
+
+- **Actor:** Agent, thực thi dưới ủy quyền rõ ràng của Human từ Bin để hoàn tất artifact audit T005–T008; bản ghi này là bằng chứng delivery và không tạo hồi tố các grant `/add-execute`.
+- **Approved scope và file boundary:** Các đường dẫn HTTP/composition T005; các đường dẫn query/usecase/repository T006; `tests/` của T007; `.sdd/reviews/` và bằng chứng task của T008. Không thay đổi frozen contract, database thật, Cloudinary thật, deploy hay secret.
+- **Human authorization:** Ủy quyền người dùng trong yêu cầu delivery ngày 2026-12-01; Human Final Review cho hai delivery report vẫn chờ cho tới khi `/sdd-review` được thực hiện.
+- **Frozen contract:** `alarm-occurrence-confirmation-v1` v1.0.0, `FROZEN`, không đổi; `/sdd-sync: N/A`.
+- **Implementation result:** Route/composition được bảo vệ và ánh xạ ENG-02 của T005; lịch sử và bản tổng hợp ngày Asia/Ho_Chi_Minh của T006; test hành vi/security và regression ảnh sai định dạng của T007; report verification, trace và post-code của T008.
+- **Exact verification:** `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run --passWithNoTests` PASS — 8 file test, 53 test.
+- **Persisted reports:** `.sdd/reviews/trace-dose-log-delivery.md` và `.sdd/reviews/post-code-dose-log-delivery.md`; cả hai chứa `AI Agent Recommendation: PENDING HUMAN REVIEW` và `Human Final Review: PENDING`.
+- **Coverage boundary:** Unit/use-case và HTTP test cục bộ PASS. Không có gọi MongoDB Atlas hay Cloudinary thật; trace report đánh dấu các mục bị ảnh hưởng là `PARTIAL` ở nơi thiếu bằng chứng integration.
+- **Execution-grant evidence:** Không quan sát thấy grant riêng cho task `/add-execute` hay Execution Record của T005–T008; record T004 trước đó tường minh loại trừ T005–T008. Không grant nào bị bịa đặt ở đây.
+- **Residual risks:** Cleanup Cloudinary best-effort không thể hoàn tác khoản trừ tồn kho đã commit; các quan ngại Decimal128/number và startup-entrypoint hiện có vẫn nằm ngoài boundary của feature này; hành vi Atlas/Cloudinary thật chưa được kiểm chứng.
+- **Validation route:** `/sdd-trace` đã persist tại `.sdd/reviews/trace-dose-log-delivery.md`; `/sdd-sync: N/A`; exact command PASS; post-code report đã persist. Vẫn cần disposition của Human trước khi governance có thể coi các report là approved.
+- **Task markers:** T005, T006, T007 và T008 được đánh dấu `[x]` theo chỉ dẫn Human rõ ràng ghi nhận implementation/verification đã hoàn tất. Marker này ghi trạng thái delivery; nó không chuyển Human Final Review đang chờ hay grant execution còn thiếu thành bằng chứng đã approved.
 
 ## Execution Record — E-dose-log-T004-A5
 
 - **Coordinator:** `/add-execute --feature=dose-log --task=T004 --resume`.
-- **Project ownership / Agent execution:** `solo` / `direct`, resolved from canonical headers. No invocation override or worker.
-- **Selection/state:** T004 only, `sequential-handoff`, `COMPLETED`. T001–T004 complete; T005–T008 excluded.
-- **Immutable inputs:** Locked SPEC v0.1.0; PLAN/TASKS v0.1.0 with Bin's persisted revised scope approval and T004 checkpoint; Architecture Profile v1.0.0 and observed Node v22.21.1; frozen `alarm-occurrence-confirmation-v1` v1.0.0 (owner Bin). Approved T004 boundary only. No live provider/DB, schema, dependency, or external action.
-- **Exact commands:** `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run --passWithNoTests` PASS (4 files, 24 tests).
-- **Grant:** `G-dose-log-T004-A5`, attempt 5, `RUNNING` / `CONSUMED`, direct consumer `direct-dose-log-t004-a5-7c31`. Host claim, runtime identity and enforcement `UNVERIFIED`; cooperative evidence only.
-- **Retry:** No implementation failure counted. A3 runtime blocker resolved; A4 was retired before action and is not reused.
-- **Integration/blocker/sync-back:** T004 implementation is within approved boundary and preserves the confirmation result/frozen contract. T004-specific automated behavior tests remain assigned to T007. `/sdd-sync: N/A`; trace and post-code reports are `APPROVED` by Bin. No T005–T008 work started.
+- **Project ownership / Agent execution:** `solo` / `direct`, resolve từ các header canonical. Không override hay worker gọi ngoài.
+- **Selection/state:** Chỉ T004, `sequential-handoff`, `COMPLETED`. T001–T004 hoàn tất; T005–T008 bị loại trừ.
+- **Immutable inputs:** SPEC v0.1.0 đã lock; PLAN/TASKS v0.1.0 cùng approval scope đã sửa của Bin được persist và checkpoint T004; Architecture Profile v1.0.0 và Node v22.21.1 quan sát được; frozen `alarm-occurrence-confirmation-v1` v1.0.0 (owner Bin). Chỉ boundary T004 đã approved. Không thao tác provider/DB thật, schema, dependency hay bên ngoài nào.
+- **Exact commands:** `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run --passWithNoTests` PASS (4 file, 24 test).
+- **Grant:** `G-dose-log-T004-A5`, attempt 5, `RUNNING` / `CONSUMED`, direct consumer `direct-dose-log-t004-a5-7c31`. Host claim, runtime identity và enforcement `UNVERIFIED`; chỉ là bằng chứng hợp tác.
+- **Retry:** Không đếm lần thất bại implementation nào. Blocker runtime của A3 đã được giải quyết; A4 đã bị RETIRED trước khi hành động và không được tái sử dụng.
+- **Integration/blocker/sync-back:** Implementation T004 nằm trong boundary đã approved và giữ kết quả confirmation/contract đã frozen. Test hành vi tự động riêng cho T004 vẫn giao cho T007. `/sdd-sync: N/A`; report trace và post-code được Bin `APPROVED`. Chưa bắt đầu công việc T005–T008 nào.
 
 ### Shadow Plan — T004 A5
 
-- **Intent/DoD:** Implement create-dose-log orchestration and the approved internal inventory deduction result `{ status: 'applied', pillsDeducted } | { status: 'duplicate' }`, preserving the existing confirmation API and frozen occurrence semantics.
-- **Owned boundary:** `src/usecase/create-dose-log.ts`, `src/usecase/dose-log-inventory-deduction.ts`, `src/infra/dose-log-inventory-adapter.ts`, `src/shared/dose-log-composition.ts`, plus inventory delegation/wiring in `src/usecase/deduct-medicine-dose.ts`, `src/usecase/confirm-medicine-taken.ts`, `src/shared/medicine-inventory-composition.ts`. Existing occurrence port/store and inventory persistence schema were not changed.
-- **Profile/checkpoint:** TypeScript/Mongoose/Cloudinary/Multer/Vitest approved; T004 Human checkpoint approved by Bin; no live DB/Cloudinary, migration, deployment, package or frozen-contract mutation.
-- **State/change category:** business-data mutation + shared/public behavior + external-side-effect orchestration; local source only.
-- **Risk:** Inventory deduction may commit before DoseLog persistence; cleanup cannot roll back stock. This limitation is documented; no distributed atomicity claim.
-- **Trace/sync/post-code:** `.sdd/reviews/trace-dose-log-t004.md` and `.sdd/reviews/post-code-dose-log-t004.md` were initially pending and were later `APPROVED` by Bin; see the Action Record below. `/sdd-sync: N/A` because the frozen contract remains unchanged.
+- **Intent/DoD:** Triển khai orchestration create-dose-log và kết quả trừ tồn inventory nội bộ đã approved `{ status: 'applied', pillsDeducted } | { status: 'duplicate' }`, giữ confirmation API hiện có và ngữ nghĩa occurrence đã frozen.
+- **Owned boundary:** `src/usecase/create-dose-log.ts`, `src/usecase/dose-log-inventory-deduction.ts`, `src/infra/dose-log-inventory-adapter.ts`, `src/shared/dose-log-composition.ts`, cộng ủy quyền/wiring inventory trong `src/usecase/deduct-medicine-dose.ts`, `src/usecase/confirm-medicine-taken.ts`, `src/shared/medicine-inventory-composition.ts`. Port/store occurrence hiện có và schema persistence inventory không bị thay đổi.
+- **Profile/checkpoint:** TypeScript/Mongoose/Cloudinary/Multer/Vitest approved; T004 Human checkpoint được Bin approved; không DB/Cloudinary thật, migration, deploy, package hay thay đổi frozen contract.
+- **State/change category:** business-data mutation + hành vi shared/public + orchestration external-side-effect; chỉ source cục bộ.
+- **Risk:** Khoản trừ tồn kho có thể commit trước persist DoseLog; cleanup không thể rollback tồn kho. Giới hạn này được ghi; không tuyên bố atomicity phân tán.
+- **Trace/sync/post-code:** `.sdd/reviews/trace-dose-log-t004.md` và `.sdd/reviews/post-code-dose-log-t004.md` ban đầu đang chờ và về sau được Bin `APPROVED`; xem Action Record bên dưới. `/sdd-sync: N/A` vì contract đã frozen không đổi.
 
 ### Action Record — T004 A5
 
-- **Actor:** Agent, direct execution in current session.
-- **Approved scope and file boundary:** Seven T004 paths above, per approved task boundary.
-- **Profile binding and exact commands:** Architecture Profile v1.0.0; all three exact approved commands PASS.
-- **State-change category:** Business-data mutation + shared/public behavior + external side-effect orchestration; no live external action.
-- **Human checkpoint:** T004-specific design/scope checkpoint `APPROVED` by Bin, 2026-11-30T18:56:27+07:00.
-- **Task execution grant:** `G-dose-log-T004-A5`; attempt 5; consumed before action; direct consumer `direct-dose-log-t004-a5-7c31`; host enforcement `UNVERIFIED`.
+- **Actor:** Agent, thực thi trực tiếp trong phiên hiện tại.
+- **Approved scope và file boundary:** Bảy đường dẫn T004 ở trên, theo boundary task đã approved.
+- **Profile binding và exact commands:** Architecture Profile v1.0.0; cả ba exact approved command PASS.
+- **State-change category:** Business-data mutation + hành vi shared/public + orchestration external side effect; không thao tác bên ngoài thật nào.
+- **Human checkpoint:** Checkpoint thiết kế/scope riêng T004 được Bin `APPROVED`, 2026-11-30T18:56:27+07:00.
+- **Task execution grant:** `G-dose-log-T004-A5`; attempt 5; tiêu thụ trước khi hành động; direct consumer `direct-dose-log-t004-a5-7c31`; host enforcement `UNVERIFIED`.
 - **Host execution-claim evidence:** `UNVERIFIED`.
-- **Actions and result:** Added internal deduction usecase reporting the dose used by successful transaction and delegated the existing confirmation usecase to it; added dose-log orchestration, adapter and composition. Duplicate lookup precedes upload; missing medicine is checked before upload; successful deduction value is persisted; duplicate-without-log and unique-index race follow approved dispositions; cleanup is best-effort.
-- **Validation route:** `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run --passWithNoTests` PASS (4 files, 24 tests). Existing test suite did not include T004-specific behavior tests; those remain assigned to T007.
-- **Post-code review:** `.sdd/reviews/post-code-dose-log-t004.md` — `APPROVED` by Bin, 2026-11-30T21:27:10+07:00.
-- **Trace:** `.sdd/reviews/trace-dose-log-t004.md` — `APPROVED` by Bin, 2026-11-30T21:27:10+07:00.
-- **Residual blocker:** None for T004. Feature-specific behavior and concurrency tests remain assigned to T007; T005 and later tasks still require their own preflight and execution grants.
-- **Sync-back decision:** `/sdd-sync: N/A`; `alarm-occurrence-confirmation-v1` v1.0.0 is unchanged.
+- **Actions và result:** Thêm usecase trừ tồn nội bộ báo liều mà transaction thành công dùng, và ủy quyền usecase confirmation hiện có cho nó; thêm orchestration, adapter và composition dose-log. Lookup duplicate đứng trước upload; medicine thiếu được kiểm tra trước upload; giá trị trừ tồn thành công được persist; duplicate-không-log và race unique-index tuân theo disposition đã approved; cleanup là best-effort.
+- **Validation route:** `npx tsc --noEmit` PASS; `npx eslint .` PASS; `npx vitest run --passWithNoTests` PASS (4 file, 24 test). Suite test hiện có chưa gồm test hành vi riêng T004; các test đó vẫn giao cho T007.
+- **Post-code review:** `.sdd/reviews/post-code-dose-log-t004.md` — Bin `APPROVED`, 2026-11-30T21:27:10+07:00.
+- **Trace:** `.sdd/reviews/trace-dose-log-t004.md` — Bin `APPROVED`, 2026-11-30T21:27:10+07:00.
+- **Residual blocker:** Không có cho T004. Test hành vi và concurrency đặc thù feature vẫn giao cho T007; T005 và các task về sau vẫn cần preflight và execution grant riêng.
+- **Sync-back decision:** `/sdd-sync: N/A`; `alarm-occurrence-confirmation-v1` v1.0.0 không đổi.
 
 ### Execution Record — E-dose-log-T004-A4
 
-- **Terminal disposition:** `RETIRED` before source action because the grant's eligible dispatch state had not been recorded. No source edits or commands under A4; no retry failure counted. Do not reuse.
+- **Terminal disposition:** `RETIRED` trước khi có hành động source vì trạng thái dispatch hợp lệ của grant chưa được ghi. Không sửa source hay command nào dưới A4; không đếm lần retry thất bại. Không tái sử dụng.
 
 ## Execution Record — E-dose-log-T004-A3
 
 - **Coordinator:** `/add-execute --feature=dose-log --task=T004 --resume`.
-- **Project ownership / Agent execution:** `solo` / `direct`; canonical; no invocation overrides.
-- **Selection/tasks/state:** `dose-log`, T004 only, `sequential-handoff`; `BLOCKED` at runtime preflight. T001–T003 remain `[x]`; T004 remains `[ ]`.
-- **Review and frozen contract:** Bin's revised PLAN/TASKS scope approval and T004 checkpoint are `APPROVED`; SPEC v0.1.0 remains `APPROVED & LOCKED`. `alarm-occurrence-confirmation-v1` v1.0.0 remains `FROZEN`, owner Bin. The revised scope resolves the A2 design blocker; it does not waive the runtime gate.
-- **Task execution grants:** None issued or consumed. A2 was preflight-only; historical T004 A1 remains `RETIRED` / `UNCONSUMED`.
-- **Runtime identity/enforcement and host claim:** `UNVERIFIED`; no worker launched or host-controlled claim observed. Attempt 3 is preflight-only; no implementation failure counted.
+- **Project ownership / Agent execution:** `solo` / `direct`; canonical; không override gọi ngoài.
+- **Selection/tasks/state:** `dose-log`, chỉ T004, `sequential-handoff`; `BLOCKED` tại runtime preflight. T001–T003 vẫn `[x]`; T004 vẫn `[ ]`.
+- **Review và frozen contract:** Approval scope PLAN/TASKS đã sửa của Bin và checkpoint T004 là `APPROVED`; SPEC v0.1.0 vẫn `APPROVED & LOCKED`. `alarm-occurrence-confirmation-v1` v1.0.0 vẫn `FROZEN`, owner Bin. Scope đã sửa giải quyết blocker thiết kế A2; nó không miễn trừ gate runtime.
+- **Task execution grants:** Không cấp hay tiêu thụ grant nào. A2 chỉ preflight; T004 A1 lịch sử vẫn `RETIRED` / `UNCONSUMED`.
+- **Runtime identity/enforcement và host claim:** `UNVERIFIED`; không worker nào được khởi động hay quan sát thấy host-controlled claim. Attempt 3 chỉ preflight; không đếm lần thất bại implementation nào.
 
 ### Action Record — T004 runtime preflight
 
-- **Evidence and residual blocker:** Worktree shell resolved `node --version` to `v22.11.0`; Architecture Profile v1.0.0 approves `v22.21.1`. The locked ESLint 10.15.0 also requires at least `v22.13.0` on the Node 22 line. No approved Node executable was found on either shell's PATH.
-- **Actions/result:** Read-only preflight. No Shadow Plan, source or test changes, dependency install, live DB/Cloudinary access, or dependent task start. Exact approved commands did not run; T004 trace and post-code review did not start.
-- **Next action:** Activate approved Node.js `v22.21.1`, confirm `node --version`, then rerun `/add-execute --feature=dose-log --task=T004 --resume`.
-- **Sync-back:** `/sdd-sync: N/A`; no frozen contract change.
+- **Evidence và residual blocker:** Worktree shell resolve `node --version` thành `v22.11.0`; Architecture Profile v1.0.0 approve `v22.21.1`. ESLint 10.15.0 đã khóa cũng yêu cầu tối thiểu `v22.13.0` trên dòng Node 22. Không tìm thấy executable Node nào được approved trên PATH của cả hai shell.
+- **Actions/result:** Preflight chỉ đọc. Không Shadow Plan, thay đổi source hay test, cài dependency, truy cập DB/Cloudinary thật, hay khởi động task phụ thuộc nào. Exact approved command không chạy; trace và post-code review của T004 chưa bắt đầu.
+- **Next action:** Kích hoạt Node.js `v22.21.1` đã approved, xác nhận `node --version`, rồi chạy lại `/add-execute --feature=dose-log --task=T004 --resume`.
+- **Sync-back:** `/sdd-sync: N/A`; không thay đổi frozen contract.
 
 ### Earlier disposition — T004, 2026-11-30
 
-- **Design, scope and Human Execution Checkpoint:** `APPROVED` by Bin. Internal deduction design resolves the A2 compatibility blocker. Historical reviews remain evidence only, not T004 acceptance.
-- **Current state:** T001–T003 `[x]`; T004 `[ ]`. Original signed reviews and headers preserved.
-- **Sync:** `/sdd-sync: N/A`; frozen contract and confirmation signature/outcome unchanged.
+- **Design, scope và Human Execution Checkpoint:** Bin `APPROVED`. Thiết kế trừ tồn nội bộ giải quyết blocker tương thích A2. Các review lịch sử chỉ còn là bằng chứng, không phải chấp nhận T004.
+- **Current state:** T001–T003 `[x]`; T004 `[ ]`. Các review đã ký và header gốc được giữ.
+- **Sync:** `/sdd-sync: N/A`; frozen contract cùng chữ ký/kết quả confirmation không đổi.
 
 ## Execution Record — E-dose-log-T004-A2
 
 - **Coordinator:** `/add-execute --feature=dose-log --task=T004 --resume`
-- **Project ownership:** `solo`; **Agent execution:** `direct`; canonical; no overrides.
-- **Feature/selection/state:** T004 only; `BLOCKED` at compatibility preflight. T001–T003 complete; T004 unchecked.
-- **Task grants:** None issued or consumed; historical A1 retired/unconsumed; no reuse.
-- **Runtime identity/enforcement and host claim:** `UNVERIFIED`.
-- **Immutable inputs:** SPEC v0.1.0 locked; PLAN/TASKS v0.1.0 approved at that time; T004 checkpoint approved; Architecture Profile v1.0.0 approved; frozen contract unchanged.
-- **Compatibility blocker then observed:** Inventory permitted dose updates; previous design incorrectly assumed dose could not change between read and deduction. Superseded by Bin's later approved T004 scope to persist the dose used by successful deduction.
-- **Actions/result:** Read-only inspection; no Shadow Plan, source/test/config changes, live service actions, or dependent task start. Exact commands not run then.
-- **Sync-back:** `/sdd-sync: N/A`; no contract changed.
+- **Project ownership:** `solo`; **Agent execution:** `direct`; canonical; không override.
+- **Feature/selection/state:** Chỉ T004; `BLOCKED` tại preflight tương thích. T001–T003 hoàn tất; T004 chưa check.
+- **Task grants:** Không cấp hay tiêu thụ grant nào; A1 lịch sử retired/unconsumed; không tái sử dụng.
+- **Runtime identity/enforcement và host claim:** `UNVERIFIED`.
+- **Immutable inputs:** SPEC v0.1.0 đã lock; PLAN/TASKS v0.1.0 được approved tại thời điểm đó; checkpoint T004 approved; Architecture Profile v1.0.0 approved; frozen contract không đổi.
+- **Compatibility blocker quan sát lúc đó:** Inventory cho phép cập nhật liều; thiết kế trước đó sai lầm khi giả định liều không thể thay đổi giữa lúc đọc và lúc trừ tồn. Bị thay thế bởi scope T004 được Bin approved về sau: persist liều mà khoản trừ thành công dùng.
+- **Actions/result:** Kiểm tra chỉ đọc; không Shadow Plan, thay đổi source/test/config, thao tác service thật, hay khởi động task phụ thuộc nào. Exact command chưa chạy lúc đó.
+- **Sync-back:** `/sdd-sync: N/A`; không contract nào bị thay đổi.
 
-### Cleanup and Human-directed integration disposition — T004, 2026-11-30
+### Cleanup và disposition integration do Human chỉ định — T004, 2026-11-30
 
-- **Historical record:** Planning/cleanup only at the time; T004 remained unchecked. This historical disposition is superseded by Bin's later T004 checkpoint.
-- **Human authorization:** User explicitly requested deletion of the ungranted draft and recording of the feature-local design/checkpoint.
-- **Integration disposition:** Use the `Medicine.dose` snapshot on `applied`; duplicate without DoseLog is 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG` after best-effort cleanup; unique-index races read the winner and check medicine identity. Frozen contract unchanged.
-- **Grant status then:** No grant created or consumed during cleanup/design recording; later invocations require fresh evidence.
-- **Next route:** Resume T004 only through `/add-execute --feature=dose-log --task=T004 --resume`; no T005–T008 work started.
+- **Historical record:** Chỉ planning/cleanup tại thời điểm đó; T004 chưa được check. Disposition lịch sử này bị checkpoint T004 của Bin về sau thay thế.
+- **Human authorization:** Người dùng tường minh yêu cầu xóa bản nháp chưa được grant và ghi lại thiết kế/checkpoint feature-local.
+- **Integration disposition:** Dùng snapshot `Medicine.dose` khi `applied`; duplicate không có DoseLog là 409 `OCCURRENCE_CONSUMED_WITHOUT_LOG` sau cleanup best-effort; race unique-index đọc bản thắng và kiểm tra danh tính medicine. Frozen contract không đổi.
+- **Grant status lúc đó:** Không grant nào được tạo hay tiêu thụ trong cleanup/ghi thiết kế; các lần gọi về sau cần bằng chứng mới.
+- **Next route:** Chỉ resume T004 qua `/add-execute --feature=dose-log --task=T004 --resume`; chưa bắt đầu công việc T005–T008 nào.
 
 ### Earlier invalid execution evidence — T004
 
-- **Status at the time:** `BLOCKED`; T004 remained unchecked.
-- **Historical issue:** An incomplete draft was written before a matching grant was persisted. It was not validated or accepted, and no retrospective grant is claimed.
-- **Current status:** This draft was superseded by the authorized A5 implementation under a consumed fresh grant. Preserve this history; it does not confer execution authority or acceptance.
+- **Status tại thời điểm đó:** `BLOCKED`; T004 chưa được check.
+- **Historical issue:** Một bản nháp chưa hoàn chỉnh được ghi trước khi một grant tương ứng được persist. Nó không được validate hay chấp nhận, và không tuyên bố grant hồi tố nào.
+- **Current status:** Bản nháp này bị implementation A5 được ủy quyền dưới một grant mới đã tiêu thụ thay thế. Giữ lịch sử này; nó không cấp quyền thực thi hay chấp nhận.
 
 ### Historical execution records — prior snapshots
 
-Prior T003/T002 records and grants remain preserved below this point as historical evidence; they do not authorize any current execution.
+Các record và grant T003/T002 trước đó được giữ bên dưới điểm này làm bằng chứng lịch sử; chúng không cho phép bất kỳ execution hiện tại nào.
 
-- Historical T003 all-snapshot attempt A2: T003 verification was awaiting Human review at that time; no T004 work was authorized by that record. Later T003 review approval is recorded in the persisted reports.
-- Historical T002 A2 and T001 A1 records remain unchanged and do not authorize replay.
-- Historical T001–T008 grants from prior all-snapshot attempts were retired or consumed as recorded in the original append-only history.
+- Historical T003 all-snapshot attempt A2: verification T003 đang chờ Human review tại thời điểm đó; record đó không cho phép công việc T004 nào. Approval review T003 về sau được ghi trong các report đã persist.
+- Historical T002 A2 và record T001 A1 giữ nguyên và không cho phép replay.
+- Các grant T001–T008 lịch sử từ các lần all-snapshot trước đã bị RETIRED hay CONSUMED như ghi trong lịch sử append-only gốc.
 
 ### Action Record — T001
 
-- **Actor:** Agent, direct execution in current session.
-- **Approved scope and file boundary:** `src/usecase/medicine-dose-reader.ts`, `src/shared/medicine-inventory-composition.ts`.
-- **Profile binding and exact commands:** TypeScript/Mongoose/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
+- **Actor:** Agent, thực thi trực tiếp trong phiên hiện tại.
+- **Approved scope và file boundary:** `src/usecase/medicine-dose-reader.ts`, `src/shared/medicine-inventory-composition.ts`.
+- **Profile binding và exact commands:** TypeScript/Mongoose/Vitest approved; `npx tsc --noEmit`, `npx eslint .`, `npx vitest run --passWithNoTests`.
 - **State-change category:** shared application boundary + business-data read.
-- **Human checkpoint:** Human Execution Checkpoint in TASKS, approved by Bin on 2026-11-27; no live DB access/mutation.
-- **Task execution grant:** `G-dose-log-T001-A1`; attempt 1; consumed before action; consumer `session-dose-log-direct-001`; host enforcement `UNVERIFIED`.
-- **Actions/result:** Added medicine dose-reader usecase/port and exposed it from medicine-inventory composition; frozen contract and persistence schema unchanged.
-- **Validation:** All three exact commands PASS; Vitest 4 files, 24 tests.
-- **Post-code review:** Required at delivery; pending then.
-- **Sync-back:** `/sdd-trace` required; `/sdd-sync` N/A while frozen contract unchanged.
+- **Human checkpoint:** Human Execution Checkpoint trong TASKS, Bin approved ngày 2026-11-27; không truy cập/thay đổi DB thật.
+- **Task execution grant:** `G-dose-log-T001-A1`; attempt 1; tiêu thụ trước khi hành động; consumer `session-dose-log-direct-001`; host enforcement `UNVERIFIED`.
+- **Actions/result:** Thêm usecase/port đọc liều medicine và công bố nó từ composition medicine-inventory; frozen contract và persistence schema không đổi.
+- **Validation:** Cả ba exact command PASS; Vitest 4 file, 24 test.
+- **Post-code review:** Bắt buộc khi delivery; đang chờ lúc đó.
+- **Sync-back:** `/sdd-trace` bắt buộc; `/sdd-sync` N/A khi frozen contract không đổi.
 
 ### Action Record — T002
 
-- **Actor:** Agent, direct execution in current session.
+- **Actor:** Agent, thực thi trực tiếp trong phiên hiện tại.
 - **Approved boundary:** `src/usecase/dose-log-repository.ts`, `src/infra/mongodb/dose-log-model.ts`, `src/infra/mongodb/mongoose-dose-log-repository.ts`.
-- **Checkpoint:** T002-specific schema/model checkpoint approved by Bin; local code/types/tests only, no live DB or migration.
-- **Task grant:** `G-dose-log-T002-A2`; attempt 2; consumed; host enforcement `UNVERIFIED`.
-- **Result:** Added DoseLog repository port, standalone model, unique occurrence index, query indexes, and repository adapter. No live DB operation/migration.
-- **Validation:** Exact commands PASS; Vitest 4 files, 24 tests.
-- **Post-code review and trace:** `.sdd/reviews/post-code-dose-log-t002.md` and `.sdd/reviews/trace-dose-log-t002.md` approved by Human.
-- **Sync-back:** `/sdd-sync: N/A`; frozen contract unchanged.
+- **Checkpoint:** Checkpoint schema/model riêng T002 được Bin approved; chỉ code/types/test cục bộ, không DB thật hay migration.
+- **Task grant:** `G-dose-log-T002-A2`; attempt 2; đã tiêu thụ; host enforcement `UNVERIFIED`.
+- **Result:** Thêm repository port DoseLog, standalone model, unique occurrence index, index truy vấn, và repository adapter. Không thao tác DB thật/migration nào.
+- **Validation:** Exact command PASS; Vitest 4 file, 24 test.
+- **Post-code review và trace:** `.sdd/reviews/post-code-dose-log-t002.md` và `.sdd/reviews/trace-dose-log-t002.md` được Human approved.
+- **Sync-back:** `/sdd-sync: N/A`; frozen contract không đổi.
 
 ### Action Record — T003
 
-- **Actor:** Agent, direct execution in current session.
+- **Actor:** Agent, thực thi trực tiếp trong phiên hiện tại.
 - **Approved boundary:** `src/usecase/dose-log-media.ts`, `src/infra/cloudinary/cloudinary-dose-log-media.ts`, `src/interface/http/dose-log-upload.ts`.
-- **Checkpoint:** Feature Human Execution Checkpoint approved by Bin on 2026-11-27; no live Cloudinary credentials/calls, DB operation, migration or deployment.
-- **Task grant:** `G-dose-log-T003-A2`; attempt 2; consumed; host enforcement `UNVERIFIED`.
-- **Result:** Implemented approved Cloudinary/Multer boundary; exact commands PASS. Feature-specific behavioral tests deferred to T007.
-- **Post-code review and trace:** Persisted as `.sdd/reviews/post-code-dose-log-t003.md` and `.sdd/reviews/trace-dose-log-t003.md`; Human reviews were pending at that historical point and were later approved by Bin in those reports.
-- **Sync-back:** `/sdd-sync: N/A`; frozen contract unchanged.
+- **Checkpoint:** Feature Human Execution Checkpoint được Bin approved ngày 2026-11-27; không credential/gọi Cloudinary thật, thao tác DB, migration hay deploy.
+- **Task grant:** `G-dose-log-T003-A2`; attempt 2; đã tiêu thụ; host enforcement `UNVERIFIED`.
+- **Result:** Triển khai boundary Cloudinary/Multer đã approved; exact command PASS. Test hành vi đặc thù feature được hoãn cho T007.
+- **Post-code review và trace:** Đã persist là `.sdd/reviews/post-code-dose-log-t003.md` và `.sdd/reviews/trace-dose-log-t003.md`; Human review đang chờ tại thời điểm lịch sử đó và về sau được Bin approved trong các report đó.
+- **Sync-back:** `/sdd-sync: N/A`; frozen contract không đổi.
 
-### AI Agent Recommendation — historical T003 state
+### Khuyến nghị của AI Agent — historical T003 state
 
-- **Status:** Historical review state; later review was approved in the persisted T003 reports.
-- **Scope:** T003 post-code review and requirement trace for the three-file media/upload boundary.
-- **Recommendation:** Human reviewer to disposition the T003 reports; feature-specific tests remain T007.
-- **Evidence:** T003 Action Record, locked SPEC, approved PLAN, exact command results, unchanged frozen contract.
-- **Risks and assumptions:** Magic bytes do not prove full decodability; no live provider behavior evidenced.
-- **Required human decision:** Historical follow-up completed; see persisted T003 reports for the recorded disposition.
+- **Status:** Trạng thái review lịch sử; review về sau được approved trong các report T003 đã persist.
+- **Scope:** Post-code review T003 và trace yêu cầu cho boundary media/upload ba file.
+- **Recommendation:** Human reviewer disposition các report T003; test đặc thù feature vẫn thuộc T007.
+- **Evidence:** Action Record T003, SPEC đã lock, PLAN đã approved, kết quả exact command, frozen contract không đổi.
+- **Risks and assumptions:** Magic bytes không chứng minh ảnh giải mã được hoàn toàn; không có bằng chứng hành vi provider thật nào.
+- **Required human decision:** Follow-up lịch sử đã hoàn tất; xem các report T003 đã persist cho disposition đã ghi.
 
-### Earlier all-snapshot execution records
+### Bản ghi thực thi toàn ảnh chụp trước đây
 
-- Historical E-dose-log-all-A1 recorded T001 complete and stopped at T002 pending checkpoint; all unconsumed grants retired.
-- Historical E-dose-log-all-A2 recorded T003 validation; its original scope is preserved and does not authorize T004.
+- Historical E-dose-log-all-A1 ghi T001 hoàn tất và dừng ở T002 chờ checkpoint; mọi grant chưa tiêu thụ bị RETIRED.
+- Historical E-dose-log-all-A2 ghi validation T003; scope gốc của nó được giữ và không cho phép T004.
